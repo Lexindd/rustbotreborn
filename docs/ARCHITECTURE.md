@@ -31,7 +31,12 @@ src/pixel/color.rs    palet / renk yardımcıları
 src/pixel/image.rs    base64 decoding, resize, efekt/filtre hattı
 src/pixel/modes.rs    21 taban mod ve 14 mod config'i
 src/pixel/regions.rs  gömülü mapdata.bin (varint RLE), yasaklı bölge bilgisi
+src/telemetry/mod.rs  CSV telemetrisi (ayrı thread, config ile kapalı)
 src/bin/bench.rs      ağsız planlama benchmark'ı + stage profili (bot mantığına dokunmaz)
+src/bin/quickbench.rs olay→gönderim, pacer doğruluğu, allocation ölçümü
+src/bin/sim.rs        sahte saldırgan / sahte tuval simülasyonu
+src/bin/golden.rs     deterministik plan hash'lerini üretir
+src/simcore/mod.rs    quickbench ve sim'in ağsık simülasyon çekirdeği
 assets/logo.png       overlay'de gösterilen logo (include_bytes!)
 assets/mapdata.bin    bölge haritası (include_bytes!)
 ```

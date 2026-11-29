@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 18:10] Faz 7 — kapanış
+- Durum: BAŞARILI
+- Ne yapıldı: ARCHITECTURE.md ve AGENTS.md dosya haritası yeni modüllerle güncellendi. Son quickbench + sim + 55 sn uzun pps testi çalıştırıldı. Baz güncelleme önerisi yazıldı, dosyaya dokunulmadı.
+- Değişen dosyalar: AGENTS.md, docs/ARCHITECTURE.md, docs/BENCHMARKS.md, docs/DEVLOG.md
+- Derleme: OK. Test: 4 birim + 1 golden geçti. fmt OK.
+- Ölçüm: quickbench p50 0,100 µs / p99 0,200 µs / planlama 0,083 ms / allocation 0 / 85,00 pps / %100. Sim LIFO p50 765 µs / p99 1323 µs. 55 sn uzun koşu 84,91 pps / %99,89 / aşım yok.
+- Commit: (bu commit, yerel; push YOK)
+- Notlar: Baz güncellenmedi (kullanıcı onayı gerekir). Açık kalanlar: LIFO onarım sırası (parite), Arc\<WebView\> clippy uyarısı, LUT (parite bozdu, geri alındı), yavaş modlar (HAMILTONIAN_SNAKE/DOODLE/HUMAN), rakip deseni sınıflandırması. Optimizasyon fazları tamamlandı.
+
 ## [2026-11-29 17:50] Faz 6 — bug hunting
 - Durum: BAŞARILI
 - Ne yapıldı: `docs/BUGHUNT.md` prosedürü uygulandı. `cargo clippy --fix` + elle davranış koruyucu düzeltmelerle ana binary uyarısı 22 → 1'e indi; `cargo fmt` uygulandı. Test/golden/quickbench tekrar geçti.

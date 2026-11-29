@@ -301,6 +301,24 @@ saldırma süresi ve saldırı deseni sınıflandırması (satır satır / rastg
 yakın) henüz CSV'ye yazılmıyor; mevcut soket akışında bu alanlar doğrudan
 mevcut olmadığı için parite bozmadan eklenmesi ayrı karar gerektirir.
 
+## Faz 7 — son doğrulama (kapanış)
+
+| Komut | Sonuç |
+|---|---|
+| `cargo build --release --bins` | OK |
+| `cargo test --release` | 4 birim + 1 golden, hepsi geçti |
+| `cargo clippy --release --bin rapidbot-cef` | 1 uyarı (Arc\<WebView\> Send/Sync, açık bırakıldı) |
+| `cargo fmt --check` | OK |
+| `quickbench.exe` | p50 0,100 µs, p99 0,200 µs, planlama 0,083 ms, allocation 0/olay, 85,00 pps / %100, aşım yok → QUICKBENCH_OK |
+| `sim.exe 20 3 lifo` | tepki p50 765 µs, p99 1323 µs, başarı %100 |
+| `quickbench.exe --long` (55 sn) | 84,91 pps, %99,89 utilization, 1 sn aşımı yok |
+
+**Baz güncelleme önerisi:** güncelleme **yapılmadı**. Mevcut
+`docs/bench-baseline.json` (p50 0,100, p99 0,200, planlama 0,080, pacer 85,00)
+son ölçümlerle %10 tolerans içinde; ölçüm gürültüsü (p99 0,1–3,6 µs) nedeniyle
+baz değiştirmek yanlış sinyal üretir. Kullanıcı isterse `--init` ile yeniden
+üretilebilir.
+
 ## Notlar
 
 - Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler

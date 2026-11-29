@@ -53,7 +53,12 @@ Olay→gönderim gecikmesi (p50/p99), gerçekleşen pps ve utilization (gerçekl
 | `docs/BUGHUNT.md` | Bug hunting kontrol listesi |
 | `docs/DEVLOG.md` | Ajanın yaptığı her işin kaydı |
 | `docs/BENCHMARKS.md` | Benchmark sonuçları (ajan oluşturur ve güncel tutar) |
+| `docs/bench-baseline.json` | quickbench baz değerleri (yalnızca kullanıcı isterse güncellenir) |
 | `docs/CHANGELOG-eski.md` | Eski değişiklik günlüğü (referans/arşiv) |
+| `src/bin/quickbench.rs` | Ağsız hızlı ölçüm (olay→gönderim, pacer, allocation) |
+| `src/bin/sim.rs` | Sahte saldırgan simülasyonu (fifo/lifo) |
+| `src/bin/bench.rs`, `src/bin/golden.rs` | Planlama benchmark'ı ve golden parite testi |
+| `src/simcore/mod.rs` | Ağsız simülasyon çekirdeği |
 
 ## Temel kurallar
 
