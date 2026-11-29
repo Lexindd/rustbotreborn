@@ -1,8 +1,8 @@
 //! Pixel protection. Port of `util/Protector.js` including the repair
 //! cooldown (ADIM 171), LRU bound (ADIM 175) and FRONT-side repairs.
 
-use std::collections::VecDeque;
 use hashbrown::HashMap;
+use std::collections::VecDeque;
 
 use crate::bot::stats::now_ms;
 use crate::config::ProtectionConfig;
@@ -159,7 +159,10 @@ impl Protector {
 
     /// Su an cekismeli (gecici birakilmis) koordinat sayisi.
     pub fn contested_count(&self, now: f64, window_ms: f64) -> usize {
-        self.flips.values().filter(|(c, t)| *c >= self.cfg.contest_flip_threshold && now - *t < window_ms).count()
+        self.flips
+            .values()
+            .filter(|(c, t)| *c >= self.cfg.contest_flip_threshold && now - *t < window_ms)
+            .count()
     }
 
     /// Dynamic repair cooldown: `clamp(round(confirmPing * 1.5), 8..20)` ms
@@ -179,11 +182,7 @@ impl Protector {
 
     /// JS `detectPixels` — inspects incoming PIXEL packets and produces repair
     /// orders for protected pixels that were overwritten by others.
-    pub fn detect_pixels(
-        &mut self,
-        pixels: &[[i32; 3]],
-        confirm_ping: f64,
-    ) -> Vec<PixelData> {
+    pub fn detect_pixels(&mut self, pixels: &[[i32; 3]], confirm_ping: f64) -> Vec<PixelData> {
         // Korunan piksel yoksa tarama yapma — yogun board'da her PIXEL
         // paketinde binlerce gereksiz lookup'u engeller.
         if self.protected_pixels.is_empty() {

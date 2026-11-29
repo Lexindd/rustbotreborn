@@ -339,7 +339,9 @@ pub struct ImageConfig {
 
 impl Default for ImageConfig {
     fn default() -> Self {
-        Self { bilinear_resize: true }
+        Self {
+            bilinear_resize: true,
+        }
     }
 }
 

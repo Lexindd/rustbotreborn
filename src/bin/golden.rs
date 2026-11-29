@@ -17,14 +17,30 @@ fn hash(coords: &[(u32, u32)]) -> u64 {
 fn main() {
     let n = 64;
     let mut px = modes::PixelSet::new(n, n);
-    for x in 0..n { for y in 0..n {
-        px.set(x as u32, y as u32, ((x * 7 + y * 13) % 32) as i32);
-    }}
+    for x in 0..n {
+        for y in 0..n {
+            px.set(x as u32, y as u32, ((x * 7 + y * 13) % 32) as i32);
+        }
+    }
     let deterministic = [
-        "ROWS", "COLUMNS", "DIAGONAL_TL", "DIAGONAL_TR", "SQUARE_SPIRAL",
-        "CIRCLE_SPIRAL", "SQUARE_RINGS", "HILBERT", "FIBONACCI", "SPARSE_GRID",
-        "DOODLE", "HUMAN_DOODLE", "MANDELBROT", "SIERPINSKI_TRIANGLE",
-        "KALEIDOSCOPE", "MULTIRAY", "STRAIGHT_RAYS", "GG_TEXT",
+        "ROWS",
+        "COLUMNS",
+        "DIAGONAL_TL",
+        "DIAGONAL_TR",
+        "SQUARE_SPIRAL",
+        "CIRCLE_SPIRAL",
+        "SQUARE_RINGS",
+        "HILBERT",
+        "FIBONACCI",
+        "SPARSE_GRID",
+        "DOODLE",
+        "HUMAN_DOODLE",
+        "MANDELBROT",
+        "SIERPINSKI_TRIANGLE",
+        "KALEIDOSCOPE",
+        "MULTIRAY",
+        "STRAIGHT_RAYS",
+        "GG_TEXT",
     ];
     for name in deterministic {
         let m = modes::BaseMode::parse(name).unwrap();

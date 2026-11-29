@@ -14,7 +14,9 @@ fn main() {
     let seconds: u64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(3);
     let strategy = args.get(3).map(|s| s.as_str()).unwrap_or("fifo");
 
-    println!("[1/3] tuval ve sahte saldirgan hazirlaniyor ({attack_pps} pps, {seconds} sn, {strategy})");
+    println!(
+        "[1/3] tuval ve sahte saldirgan hazirlaniyor ({attack_pps} pps, {seconds} sn, {strategy})"
+    );
     let mut canvas = simcore::Canvas::new();
     canvas.fill_target(99);
     for y in 32..(simcore::H - 32) {
@@ -41,7 +43,11 @@ fn main() {
     while start.elapsed() < Duration::from_secs(seconds) {
         // Soket→core aktarımını temsil eden sabit gecikme (simülasyona özgü).
         std::thread::sleep(Duration::from_micros(500));
-        let got = if strategy == "lifo" { ring.pop_last() } else { ring.pop() };
+        let got = if strategy == "lifo" {
+            ring.pop_last()
+        } else {
+            ring.pop()
+        };
         if let Some((x, y, c)) = got {
             let idx = y as usize * simcore::W + x as usize;
             if canvas.cur_at(x, y) != canvas.target_at(x, y) {
@@ -74,7 +80,11 @@ fn main() {
     println!("[3/3] restore olcumu ...");
     let attack_end = Instant::now();
     while !ring.is_empty() && attack_end.elapsed() < Duration::from_secs(5) {
-        let got = if strategy == "lifo" { ring.pop_last() } else { ring.pop() };
+        let got = if strategy == "lifo" {
+            ring.pop_last()
+        } else {
+            ring.pop()
+        };
         if let Some((x, y, c)) = got {
             canvas.set_cur(x, y, c);
             repairs += 1;
@@ -85,7 +95,11 @@ fn main() {
     latency_us.sort_unstable();
     let p50 = latency_us[latency_us.len() * 50 / 100] as f64;
     let p99 = latency_us[latency_us.len() * 99 / 100] as f64;
-    let success = if attacks == 0 { 100.0 } else { repairs as f64 / attacks as f64 * 100.0 };
+    let success = if attacks == 0 {
+        100.0
+    } else {
+        repairs as f64 / attacks as f64 * 100.0
+    };
     let avg_pps = repairs as f64 / start.elapsed().as_secs_f64();
 
     println!("strategy={strategy}");

@@ -4,6 +4,22 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 17:50] Faz 6 — bug hunting
+- Durum: BAŞARILI
+- Ne yapıldı: `docs/BUGHUNT.md` prosedürü uygulandı. `cargo clippy --fix` + elle davranış koruyucu düzeltmelerle ana binary uyarısı 22 → 1'e indi; `cargo fmt` uygulandı. Test/golden/quickbench tekrar geçti.
+- Değişen dosyalar: src/bot/mod.rs, src/pixel/{modes,image}.rs, src/app/mod.rs, src/net/*, src/config/mod.rs, src/bin/*, src/telemetry/mod.rs, tests/golden.rs (format + clippy), docs/DEVLOG.md
+- Derleme: OK. Test: golden dahil geçti. `cargo fmt --check`: OK. quickbench QUICKBENCH_OK (p50 0,1 µs, p99 0,2 µs, allocation 0, 85 pps/%100).
+- Ölçüm: clippy uyarısı 22 → 1; ölçümlerde regresyon yok.
+- Commit: (bu commit, yerel; push YOK)
+- Notlar / bug kayıtları:
+  - Bug: gereksiz `let _ = resolve(...)` unit binding'leri → Yer: src/bot/mod.rs (çoklu) → Sebep: eski clippy uyarısı → Çözüm: kaldırıldı, davranış aynı.
+  - Bug: `map_or(false, ..)` ve `sort_by` kullanımı → Yer: src/bot/mod.rs, src/pixel/modes.rs → Çözüm: `is_some_and` / `sort_by_key(Reverse)` (kararlı sıralama korundu).
+  - Bug: `&mut Vec` parametrizasyonu ve pattern indeksleme → Yer: src/pixel/modes.rs → Çözüm: slice + enumerate; golden hash aynı.
+  - Bug: `EffectMode::parse` tek kollu match → Yer: src/pixel/image.rs → Çözüm: doğrudan `Self::None`.
+  - AÇIK: `Arc<WebView>` Send/Sync olmadığı için clippy uyarısı kaldı (src/app/mod.rs:435). wry API'si WebView'i thread'ler arasında taşımayı gerektirmiyor; `#[allow]` ile susturmak yerine açık bırakıldı. Karar gerektirmez, davranışı etkilemez.
+  - AÇIK: sıcak olmayan yollarda `unwrap()`/`expect()` (ağ parse, config serializasyon) mevcut; bağlantı kopması/yeniden bağlanma mevcut kodda guard'lı, ancak tam güvenlik için ayrı test turu gerekir.
+  - AÇIK: onarım sırası LIFO'ya çevirmek pariteyi bozacağı için yapılmadı (Faz 3).
+
 ## [2026-11-29 17:30] Faz 5 — telemetri
 - Durum: BAŞARILI
 - Ne yapıldı: `src/telemetry/mod.rs` eklendi; olay ve rakip CSV'leri ayrı thread'e kanalla yazılıyor, config ile varsayılan kapalı. `Core` içine non-blocking telemetri hook'u, PIXEL olayına rakip-piksel kaydı eklendi. `.gitignore` telemetry CSV'lerini kapsıyor.

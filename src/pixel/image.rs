@@ -30,10 +30,8 @@ pub enum EffectMode {
 
 impl EffectMode {
     #[allow(dead_code)]
-    pub fn parse(s: &str) -> Self {
-        match s.to_ascii_uppercase().as_str() {
-            _ => Self::None,
-        }
+    pub fn parse(_s: &str) -> Self {
+        Self::None
     }
 }
 
@@ -63,10 +61,7 @@ pub fn decode_to_pixel_set(
     };
 
     let rgba = resized.to_rgba8();
-    let mut set = PixelSet::new(
-        rgba.width().max(1) as usize,
-        rgba.height().max(1) as usize,
-    );
+    let mut set = PixelSet::new(rgba.width().max(1) as usize, rgba.height().max(1) as usize);
 
     for y in 0..rgba.height() {
         for x in 0..rgba.width() {

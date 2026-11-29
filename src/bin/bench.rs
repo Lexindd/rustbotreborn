@@ -211,7 +211,14 @@ fn run(size_arg: Option<usize>, mode_arg: Option<&str>) {
                     .map(|m| m.to_string())
                     .unwrap_or_else(|| "NO_METRIC".to_string())
             };
-            println!("[END]   {} {}x{} -> {} ({:.1?})", name, size, size, result, started.elapsed());
+            println!(
+                "[END]   {} {}x{} -> {} ({:.1?})",
+                name,
+                size,
+                size,
+                result,
+                started.elapsed()
+            );
             let _ = std::io::Write::flush(&mut std::io::stdout());
             rows.push(Row {
                 mode: name.to_string(),
@@ -338,7 +345,11 @@ fn stages() {
     let mut rows: Vec<(String, Duration)> = Vec::new();
 
     // HAMILTONIAN_SNAKE patolojik (>10sn) olduğu için stage profilinden çıkarıldı.
-    for name in MODE_NAMES.iter().copied().filter(|n| *n != "HAMILTONIAN_SNAKE") {
+    for name in MODE_NAMES
+        .iter()
+        .copied()
+        .filter(|n| *n != "HAMILTONIAN_SNAKE")
+    {
         let mode = modes::BaseMode::parse(name).expect("geçerli mod");
         let started = Instant::now();
         let coords = modes::compose(mode, &[], &px);
@@ -377,7 +388,12 @@ fn stages() {
     println!("| # | Aşama | Süre (ms) |");
     println!("|---:|---|---:|");
     for (i, (name, dur)) in rows.iter().take(20).enumerate() {
-        println!("| {} | {} | {:.3} |", i + 1, name, dur.as_secs_f64() * 1000.0);
+        println!(
+            "| {} | {} | {:.3} |",
+            i + 1,
+            name,
+            dur.as_secs_f64() * 1000.0
+        );
     }
 }
 

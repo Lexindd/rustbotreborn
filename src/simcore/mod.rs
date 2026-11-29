@@ -6,7 +6,9 @@ pub const H: usize = 256;
 
 pub struct Rng(u64);
 impl Rng {
-    pub fn new(seed: u64) -> Self { Self(seed | 1) }
+    pub fn new(seed: u64) -> Self {
+        Self(seed | 1)
+    }
     pub fn next_u32(&mut self) -> u32 {
         let mut x = self.0;
         x ^= x << 13;
@@ -15,7 +17,9 @@ impl Rng {
         self.0 = x;
         (x >> 16) as u32
     }
-    pub fn below(&mut self, n: usize) -> usize { (self.next_u32() as usize) % n }
+    pub fn below(&mut self, n: usize) -> usize {
+        (self.next_u32() as usize) % n
+    }
 }
 
 /// Düz tuval: idx = y*W + x. Koruma alanı bitset.
@@ -33,13 +37,21 @@ impl Canvas {
         }
     }
     #[inline]
-    pub fn index(x: i32, y: i32) -> usize { y as usize * W + x as usize }
+    pub fn index(x: i32, y: i32) -> usize {
+        y as usize * W + x as usize
+    }
     #[inline]
-    pub fn target_at(&self, x: i32, y: i32) -> u8 { self.target[Self::index(x, y)] }
+    pub fn target_at(&self, x: i32, y: i32) -> u8 {
+        self.target[Self::index(x, y)]
+    }
     #[inline]
-    pub fn cur_at(&self, x: i32, y: i32) -> u8 { self.cur[Self::index(x, y)] }
+    pub fn cur_at(&self, x: i32, y: i32) -> u8 {
+        self.cur[Self::index(x, y)]
+    }
     #[inline]
-    pub fn set_cur(&mut self, x: i32, y: i32, c: u8) { self.cur[Self::index(x, y)] = c; }
+    pub fn set_cur(&mut self, x: i32, y: i32, c: u8) {
+        self.cur[Self::index(x, y)] = c;
+    }
     #[inline]
     pub fn is_protected(&self, x: i32, y: i32) -> bool {
         let i = Self::index(x, y);
@@ -66,10 +78,18 @@ pub struct RepairRing {
     len: usize,
 }
 impl RepairRing {
-    pub fn new(cap: usize) -> Self { Self { buf: vec![(0, 0, 0); cap], head: 0, len: 0 } }
+    pub fn new(cap: usize) -> Self {
+        Self {
+            buf: vec![(0, 0, 0); cap],
+            head: 0,
+            len: 0,
+        }
+    }
     #[inline]
     pub fn push(&mut self, x: i32, y: i32, c: u8) -> bool {
-        if self.len == self.buf.len() { return false; }
+        if self.len == self.buf.len() {
+            return false;
+        }
         let idx = (self.head + self.len) % self.buf.len();
         self.buf[idx] = (x, y, c);
         self.len += 1;
@@ -77,20 +97,28 @@ impl RepairRing {
     }
     #[inline]
     pub fn pop(&mut self) -> Option<(i32, i32, u8)> {
-        if self.len == 0 { return None; }
+        if self.len == 0 {
+            return None;
+        }
         let v = self.buf[self.head];
         self.head = (self.head + 1) % self.buf.len();
         self.len -= 1;
         Some(v)
     }
     #[inline]
-    pub fn len(&self) -> usize { self.len }
+    pub fn len(&self) -> usize {
+        self.len
+    }
     #[inline]
-    pub fn is_empty(&self) -> bool { self.len == 0 }
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
     /// Strateji karşılaştırması için: en yeni onarımı al.
     #[inline]
     pub fn pop_last(&mut self) -> Option<(i32, i32, u8)> {
-        if self.len == 0 { return None; }
+        if self.len == 0 {
+            return None;
+        }
         self.len -= 1;
         let idx = (self.head + self.len) % self.buf.len();
         Some(self.buf[idx])
@@ -117,18 +145,27 @@ pub fn parse_event(bytes: &[u8]) -> Option<(i32, i32, u8)> {
         } else if b == b'-' && !in_num {
             neg = true;
         } else if in_num {
-            if neg { nums[n] = nums[n].wrapping_neg(); neg = false; }
+            if neg {
+                nums[n] = nums[n].wrapping_neg();
+                neg = false;
+            }
             n += 1;
             in_num = false;
-            if n == 3 { break; }
+            if n == 3 {
+                break;
+            }
         }
         i += 1;
     }
     if in_num {
-        if neg { nums[n] = nums[n].wrapping_neg(); }
+        if neg {
+            nums[n] = nums[n].wrapping_neg();
+        }
         n += 1;
     }
-    if n < 3 { return None; }
+    if n < 3 {
+        return None;
+    }
     Some((nums[0] as i32, nums[1] as i32, nums[2] as u8))
 }
 
@@ -137,14 +174,18 @@ pub fn parse_event(bytes: &[u8]) -> Option<(i32, i32, u8)> {
 pub fn write_packet(out: &mut [u8], x: i32, y: i32, c: u8) -> Option<usize> {
     const PREFIX: &[u8] = b"42[\"p\",[[";
     const SUFFIX: &[u8] = b",1]]]";
-    if out.len() < PREFIX.len() + SUFFIX.len() + 12 { return None; }
+    if out.len() < PREFIX.len() + SUFFIX.len() + 12 {
+        return None;
+    }
     let mut i = 0;
     out[i..i + PREFIX.len()].copy_from_slice(PREFIX);
     i += PREFIX.len();
     i = write_int(out, i, x);
-    out[i] = b','; i += 1;
+    out[i] = b',';
+    i += 1;
     i = write_int(out, i, y);
-    out[i] = b','; i += 1;
+    out[i] = b',';
+    i += 1;
     i = write_int(out, i, c as i32);
     out[i..i + SUFFIX.len()].copy_from_slice(SUFFIX);
     i += SUFFIX.len();
@@ -153,14 +194,20 @@ pub fn write_packet(out: &mut [u8], x: i32, y: i32, c: u8) -> Option<usize> {
 
 #[inline]
 fn write_int(out: &mut [u8], mut i: usize, mut v: i32) -> usize {
-    if v < 0 { out[i] = b'-'; i += 1; v = v.wrapping_neg(); }
+    if v < 0 {
+        out[i] = b'-';
+        i += 1;
+        v = v.wrapping_neg();
+    }
     let mut digits = [0u8; 10];
     let mut n = 0;
     loop {
         digits[n] = b'0' + (v % 10) as u8;
         n += 1;
         v /= 10;
-        if v == 0 { break; }
+        if v == 0 {
+            break;
+        }
     }
     while n > 0 {
         n -= 1;
@@ -190,12 +237,21 @@ impl Pacer {
         }
     }
     pub fn arm(&mut self, now_ns: u128) -> u128 {
-        while self.times.front().is_some_and(|t| now_ns.saturating_sub(*t) >= 1_000_000_000) {
+        while self
+            .times
+            .front()
+            .is_some_and(|t| now_ns.saturating_sub(*t) >= 1_000_000_000)
+        {
             self.times.pop_front();
         }
-        if self.next == 0 { self.next = now_ns + self.interval_ns; }
+        if self.next == 0 {
+            self.next = now_ns + self.interval_ns;
+        }
         let mut wait = self.next.saturating_sub(now_ns);
-        if wait > self.interval_ns * 2 { wait = self.interval_ns; self.next = now_ns + wait; }
+        if wait > self.interval_ns * 2 {
+            wait = self.interval_ns;
+            self.next = now_ns + wait;
+        }
         // 1 sn'lik kayar pencerede hedef sayıyı ASLA aşma (limit cezası).
         if self.times.len() >= self.window_cap {
             let earliest = self.times.front().copied().unwrap_or(now_ns) + 1_000_000_000;

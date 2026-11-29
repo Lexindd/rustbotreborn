@@ -11,24 +11,24 @@ pub mod protector;
 pub mod queue;
 pub mod stats;
 
-use std::collections::VecDeque;
 use hashbrown::HashMap;
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
-use rand::Rng;
 use crate::config::{Config, LoadPreset};
 use crate::net::http::{AuthData, HttpClient};
 use crate::net::palive;
 use crate::net::socket::{self, SocketEvent, SocketHandle};
 use crate::pixel::canvas::{BoardTemplate, Canvas};
 use crate::pixel::color;
-use crate::pixel::image::{decode_to_pixel_set};
+use crate::pixel::image::decode_to_pixel_set;
 use crate::pixel::modes::{compose, BaseMode, ModeConfig};
 use crate::pixel::regions;
+use rand::Rng;
 
 use self::protector::{PixelData, Protector, QueuedPixel, ResolveFn, ResolveResult};
 use self::queue::{pos_key, Pacer, PixelQueue};
@@ -208,7 +208,7 @@ pub struct Core {
     draw_started_at: Option<Instant>,
     /// Son çizimdeki toplam piksel sayısı
     draw_total_px: usize,
-// fail-safe (Connection.send)
+    // fail-safe (Connection.send)
     pixels_this_second: f64,
     last_reset_ms: f64,
     // diagnostics
@@ -270,10 +270,8 @@ impl Core {
         evt: UnboundedSender<BotEvent>,
         diag_tx: Option<std::sync::mpsc::Sender<String>>,
     ) -> Self {
-        let telemetry = crate::telemetry::Telemetry::new(
-            cfg.telemetry.enabled,
-            cfg.telemetry.opponent_enabled,
-        );
+        let telemetry =
+            crate::telemetry::Telemetry::new(cfg.telemetry.enabled, cfg.telemetry.opponent_enabled);
         Self {
             protect_armed: true,
             queue: PixelQueue::new(cfg.queue.clone()),
@@ -308,8 +306,8 @@ impl Core {
             pending_restart: false,
             restart_requested: false,
             last_init: None,
-pixel_time: HashMap::with_capacity(8192),
-confirm_times: VecDeque::with_capacity(256),
+            pixel_time: HashMap::with_capacity(8192),
+            confirm_times: VecDeque::with_capacity(256),
             confirm_ping: -1.0,
             last_pixel_packet_ms: now_ms(),
             lag_amount: 0.0,
@@ -330,7 +328,7 @@ confirm_times: VecDeque::with_capacity(256),
             repair_times: VecDeque::with_capacity(1024),
             is_protecting: false,
             load_data: LoadPreset::fast(),
-draw_pending: DrawPending::new(),
+            draw_pending: DrawPending::new(),
             drawing: false,
             draw_finished_sent: false,
             draw_started_at: None,
@@ -355,9 +353,13 @@ draw_pending: DrawPending::new(),
     /// doğrudan ayrıştırır. Başarısız olursa çağıran serde_json'a düşer.
     fn parse_pixel_list_bytes(bytes: &[u8]) -> Option<Vec<[i32; 3]>> {
         let mut i = 0;
-        while i < bytes.len() && bytes[i] != b'[' { i += 1; }
+        while i < bytes.len() && bytes[i] != b'[' {
+            i += 1;
+        }
         i += 1;
-        while i < bytes.len() && bytes[i] != b'[' { i += 1; }
+        while i < bytes.len() && bytes[i] != b'[' {
+            i += 1;
+        }
         i += 1;
         if i < bytes.len() && bytes[i] == b']' {
             return Some(Vec::new());
@@ -367,15 +369,23 @@ draw_pending: DrawPending::new(),
         let mut n = 0usize;
         while i < bytes.len() {
             let mut neg = false;
-            if bytes[i] == b'-' { neg = true; i += 1; }
+            if bytes[i] == b'-' {
+                neg = true;
+                i += 1;
+            }
             let start = i;
             let mut v = 0i32;
             while i < bytes.len() && bytes[i].is_ascii_digit() {
                 v = v.wrapping_mul(10).wrapping_add((bytes[i] - b'0') as i32);
                 i += 1;
             }
-            if i == start { i += 1; continue; }
-            if neg { v = v.wrapping_neg(); }
+            if i == start {
+                i += 1;
+                continue;
+            }
+            if neg {
+                v = v.wrapping_neg();
+            }
             triple[n] = v;
             n += 1;
             if n == 3 {
@@ -385,12 +395,20 @@ draw_pending: DrawPending::new(),
                 if i < bytes.len() && bytes[i] == b',' {
                     let save = i;
                     i += 1;
-                    while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
-                    if i == save + 1 { i = save; }
+                    while i < bytes.len() && bytes[i].is_ascii_digit() {
+                        i += 1;
+                    }
+                    if i == save + 1 {
+                        i = save;
+                    }
                 }
             }
         }
-        if n != 0 || out.is_empty() { None } else { Some(out) }
+        if n != 0 || out.is_empty() {
+            None
+        } else {
+            Some(out)
+        }
     }
 
     /// Parses PIXEL/CANVAS packet payloads: `[[x,y,col,brush?],...]` or a flat
@@ -450,8 +468,19 @@ draw_pending: DrawPending::new(),
                 is_cycle,
             } => {
                 self.cmd_draw(
-                    x, y, width, height, &mode, configs, &image_b64, protect, force,
-                    preclaim, full_protect, aggressive_mode, is_cycle,
+                    x,
+                    y,
+                    width,
+                    height,
+                    &mode,
+                    configs,
+                    &image_b64,
+                    protect,
+                    force,
+                    preclaim,
+                    full_protect,
+                    aggressive_mode,
+                    is_cycle,
                 )
                 .await;
                 ConnectOutcome::None
@@ -475,7 +504,8 @@ draw_pending: DrawPending::new(),
                 configs,
                 image_b64,
             } => {
-                self.cmd_sort(width, height, &mode, configs, &image_b64).await;
+                self.cmd_sort(width, height, &mode, configs, &image_b64)
+                    .await;
                 ConnectOutcome::None
             }
             UiCommand::RenderHtml => {
@@ -574,13 +604,13 @@ draw_pending: DrawPending::new(),
 
         self.http = Some(http);
         // Board 7 world war: bölge haritasını yükle (mapdata.bin)
-        if self.canvas.template == Some(BoardTemplate::PixelWorldWar) {
-            if regions::ensure_loaded() {
-                log::info!("Region map loaded (world war board)");
-            }
+        if self.canvas.template == Some(BoardTemplate::PixelWorldWar) && regions::ensure_loaded() {
+            log::info!("Region map loaded (world war board)");
         }
-        self.hb_due = Some(Instant::now() + Duration::from_secs(self.cfg.connection.hb_initial_delay_s));
-        self.init_warn_at = Some(Instant::now() + Duration::from_millis(self.cfg.connection.init_response_warn_ms));
+        self.hb_due =
+            Some(Instant::now() + Duration::from_secs(self.cfg.connection.hb_initial_delay_s));
+        self.init_warn_at =
+            Some(Instant::now() + Duration::from_millis(self.cfg.connection.init_response_warn_ms));
         self.stats.begin_time_ms = Some(now_ms());
         ConnectOutcome::Connected(rx)
     }
@@ -609,9 +639,9 @@ draw_pending: DrawPending::new(),
         // electron.js draw handler flags
         // HER yeni çizimde eski korumalar TEMİZLENİR — sadece yeni resim savunulur.
         self.protector.unprotect_all();
-        self.queue.clear_queue();           // eski pikseller temizle
-        self.pixel_time.clear();            // bekleyen onayları temizle
-        self.repair_times.clear();          // savaş sayacını sıfırla
+        self.queue.clear_queue(); // eski pikseller temizle
+        self.pixel_time.clear(); // bekleyen onayları temizle
+        self.repair_times.clear(); // savaş sayacını sıfırla
         self.queue.preclaim_enabled = preclaim;
         if !protect {
             self.protector.unprotect_all();
@@ -724,7 +754,7 @@ draw_pending: DrawPending::new(),
         // her turda hepsi register_protection ile tazelenir. Sadece
         // uyumsuzlar (delikler/vandal) kuyruga girer. Force checkbox /
         // HUMAN modu tam baskim yapmaya devam eder.
-let mut enqueued = 0usize;
+        let mut enqueued = 0usize;
         for (cx, cy) in coords.iter() {
             let Some(c) = set.get(*cx, *cy) else {
                 continue; // transparent -> skipped (STANDARD filter)
@@ -761,7 +791,7 @@ let mut enqueued = 0usize;
             self.place_pixel(data, Some(resolve));
             enqueued += 1;
         }
-// ---- GUVENCE: hicbir piksel enqueue edilmediyse DrawFinished gonder, donguyu devam ettir ----
+        // ---- GUVENCE: hicbir piksel enqueue edilmediyse DrawFinished gonder, donguyu devam ettir ----
         // Overlay draw_finished alip __ppjsRedraw() cagirip ayni payload'i yeniden gonderir.
         if enqueued == 0 {
             self.status("Cycle: temiz — yeniden basliyor");
@@ -781,7 +811,7 @@ let mut enqueued = 0usize;
         for qp in drained {
             if let Some(resolve) = qp.resolve {
                 let old = self.canvas.get(qp.data.x as u32, qp.data.y as u32);
-                let _ = resolve(ResolveResult {
+                resolve(ResolveResult {
                     pixel: qp.data,
                     old_color: old,
                 });
@@ -843,11 +873,20 @@ let mut enqueued = 0usize;
         let image_b64 = image_b64.to_string();
         let mode_name = mode.to_string();
         let result = tokio::task::spawn_blocking(move || {
-            decode_to_pixel_set(&image_b64, width, height, bilinear, crate::pixel::image::FilterMode::Standard, crate::pixel::image::EffectMode::None)
-                .map(|set| {
+            decode_to_pixel_set(
+                &image_b64,
+                width,
+                height,
+                bilinear,
+                crate::pixel::image::FilterMode::Standard,
+                crate::pixel::image::EffectMode::None,
+            )
+            .map(|set| {
                 let base = BaseMode::parse(&mode_name).unwrap_or(BaseMode::Rows);
-                let cfgs: Vec<ModeConfig> =
-                    configs.iter().filter_map(|c| ModeConfig::parse(c)).collect();
+                let cfgs: Vec<ModeConfig> = configs
+                    .iter()
+                    .filter_map(|c| ModeConfig::parse(c))
+                    .collect();
                 compose(base, &cfgs, &set)
             })
         })
@@ -871,7 +910,7 @@ let mut enqueued = 0usize;
         if !self.canvas.is_valid_position(data.x as i64, data.y as i64) {
             log::warn!("~~WARN~~ Skipping invalid position: {}, {}", data.x, data.y);
             if let Some(r) = resolve {
-                let _ = r(ResolveResult {
+                r(ResolveResult {
                     pixel: data,
                     old_color: None,
                 });
@@ -881,7 +920,7 @@ let mut enqueued = 0usize;
         if !(0..=255).contains(&data.col) {
             log::warn!("~~WARN~~ Skipping invalid color: {}", data.col);
             if let Some(r) = resolve {
-                let _ = r(ResolveResult {
+                r(ResolveResult {
                     pixel: data,
                     old_color: None,
                 });
@@ -891,7 +930,7 @@ let mut enqueued = 0usize;
         let col_at = self.canvas.get(data.x as u32, data.y as u32);
         if col_at == Some(color::OCEAN) {
             if let Some(r) = resolve {
-                let _ = r(ResolveResult {
+                r(ResolveResult {
                     pixel: data,
                     old_color: col_at,
                 });
@@ -914,7 +953,7 @@ let mut enqueued = 0usize;
                         data.x, data.y
                     );
                     if let Some(r) = resolve {
-                        let _ = r(ResolveResult {
+                        r(ResolveResult {
                             pixel: data,
                             old_color: col_at,
                         });
@@ -930,7 +969,7 @@ let mut enqueued = 0usize;
         // Fast path: empty queue and colour already correct.
         if self.queue.is_empty() && col_at == Some(data.col as u16) {
             if let Some(r) = resolve {
-                let _ = r(ResolveResult {
+                r(ResolveResult {
                     pixel: data,
                     old_color: col_at,
                 });
@@ -958,7 +997,9 @@ let mut enqueued = 0usize;
     /// Cache'ten beklenen rengi döndürür (karşı saldırı hedef tespiti).
     fn cached_expected_color(&self, x: i32, y: i32) -> Option<i32> {
         let cache = self.last_draw.as_ref()?;
-        if x < 0 || y < 0 { return None; }
+        if x < 0 || y < 0 {
+            return None;
+        }
         cache.set.get(x as u32, y as u32).filter(|&c| c >= 0)
     }
 
@@ -973,7 +1014,10 @@ let mut enqueued = 0usize;
 
     /// JS `Protector.protect` — canProtect uyarısı (bir kez) + koruma kaydı.
     fn register_protection(&mut self, x: i32, y: i32, col: i32) -> bool {
-        if self.board_id == 7 && self.cfg.warn_rule_breakage && !ALERTED_PROTECT.load(Ordering::Relaxed) {
+        if self.board_id == 7
+            && self.cfg.warn_rule_breakage
+            && !ALERTED_PROTECT.load(Ordering::Relaxed)
+        {
             if let Some(region) = self.region_at_canvas(x, y) {
                 if !region.can_protect {
                     ALERTED_PROTECT.store(true, Ordering::Relaxed);
@@ -992,9 +1036,13 @@ let mut enqueued = 0usize;
         let t = now_ms();
         self.repair_times.push_back(t);
         while let Some(front) = self.repair_times.front() {
-            if t - *front > 1000.0 { self.repair_times.pop_front(); } else { break; }
+            if t - *front > 1000.0 {
+                self.repair_times.pop_front();
+            } else {
+                break;
+            }
         }
-                self.queue.add_to_send_queue(QueuedPixel {
+        self.queue.add_to_send_queue(QueuedPixel {
             data: repair,
             speed: 0.0,
             requeued: false,
@@ -1066,7 +1114,7 @@ let mut enqueued = 0usize;
                 }
                 let key = pos_key(front.x, front.y);
                 let col_now = self.canvas.get(front.x as u32, front.y as u32);
-                let has_pending = self.pixel_time.get(&key).map_or(false, |v| !v.is_empty());
+                let has_pending = self.pixel_time.get(&key).is_some_and(|v| !v.is_empty());
                 if col_now != Some(front.col as u16) || has_pending {
                     break;
                 }
@@ -1089,8 +1137,10 @@ let mut enqueued = 0usize;
             };
             loop {
                 let key = pos_key(current.data.x, current.data.y);
-                let col_at = self.canvas.get(current.data.x as u32, current.data.y as u32);
-                let has_pending = self.pixel_time.get(&key).map_or(false, |v| !v.is_empty());
+                let col_at = self
+                    .canvas
+                    .get(current.data.x as u32, current.data.y as u32);
+                let has_pending = self.pixel_time.get(&key).is_some_and(|v| !v.is_empty());
                 let skippable = !war_active
                     && !current.data.force
                     && col_at == Some(current.data.col as u16)
@@ -1160,7 +1210,10 @@ let mut enqueued = 0usize;
                         // Kullanicinin istegi uzerine ratelimit'te bile bas:
                         // sunucu reddederse timeout-requeue dongusu zaten geri
                         // getirir; yine de durumu logla (ban riski bilinci).
-                        log::warn!("~~HARD FLOOR~~ ratelimit aktif ama >= {} pps zorlaniyor", self.cfg.pacer.hard_min_pps);
+                        log::warn!(
+                            "~~HARD FLOOR~~ ratelimit aktif ama >= {} pps zorlaniyor",
+                            self.cfg.pacer.hard_min_pps
+                        );
                     }
                 }
             }
@@ -1222,8 +1275,7 @@ let mut enqueued = 0usize;
                 true => {}
                 false => {
                     // JS: requeue after 2s regardless.
-                    self.pending_requeue
-                        .push((now_ms() + 2000.0, qp));
+                    self.pending_requeue.push((now_ms() + 2000.0, qp));
                     self.retry_at = Some(Instant::now() + Duration::from_millis(2000));
                     return;
                 }
@@ -1241,7 +1293,7 @@ let mut enqueued = 0usize;
             if let Some(repair) = self.queue.pop_front() {
                 qp.requeued = true;
                 qp.speed = 0.0;
-                    self.queue.add_to_send_queue(qp);
+                self.queue.add_to_send_queue(qp);
                 qp = repair;
             }
         }
@@ -1273,8 +1325,7 @@ let mut enqueued = 0usize;
                     resolve: None,
                 },
             ));
-            self.retry_at =
-                Some(Instant::now() + Duration::from_secs_f64(delay / 1000.0));
+            self.retry_at = Some(Instant::now() + Duration::from_secs_f64(delay / 1000.0));
             return;
         }
 
@@ -1283,9 +1334,7 @@ let mut enqueued = 0usize;
             || col_at == Some(color::OCEAN)
             || (!data.wars && self.war_occurring && self.pixel_in_war_zone(data.x, data.y));
 
-        let QueuedPixel {
-            resolve, ..
-        } = qp;
+        let QueuedPixel { resolve, .. } = qp;
         self.fire_resolve(resolve, col_at, data);
         if skipped {
             return;
@@ -1296,7 +1345,7 @@ let mut enqueued = 0usize;
 
         // timePixel — register for confirmation matching (pixel identity only;
         // its resolve already fired at send decision like the JS flow).
-self.pixel_time
+        self.pixel_time
             .entry(pos_key(data.x, data.y))
             .or_default()
             .push((
@@ -1374,7 +1423,7 @@ self.pixel_time
         pixel: PixelData,
     ) {
         if let Some(r) = resolve {
-            let _ = r(ResolveResult { pixel, old_color });
+            r(ResolveResult { pixel, old_color });
         }
     }
 
@@ -1431,12 +1480,21 @@ self.pixel_time
         let now = now_ms();
         self.protector.prune_flips(now);
         if self.cfg.protection.defense_mode_enabled {
-            let contested = self.protector.contested_count(now, self.cfg.protection.contest_window_ms);
-            if !self.defense_hold_draws && contested >= self.cfg.protection.defense_enter_contested as usize {
+            let contested = self
+                .protector
+                .contested_count(now, self.cfg.protection.contest_window_ms);
+            if !self.defense_hold_draws
+                && contested >= self.cfg.protection.defense_enter_contested as usize
+            {
                 self.defense_hold_draws = true;
-                log::warn!("🛡 SAVUNMA MODU: {} cekismeli piksel — cizim duraklatildi, tam bant tamire", contested);
+                log::warn!(
+                    "🛡 SAVUNMA MODU: {} cekismeli piksel — cizim duraklatildi, tam bant tamire",
+                    contested
+                );
                 self.status(format!("🛡 Savunma modu ({} saldiri altinda)", contested));
-            } else if self.defense_hold_draws && contested <= self.cfg.protection.defense_exit_contested as usize {
+            } else if self.defense_hold_draws
+                && contested <= self.cfg.protection.defense_exit_contested as usize
+            {
                 self.defense_hold_draws = false;
                 log::info!("Savunma modu kapandi — cizime devam");
                 self.status("Çizime devam");
@@ -1478,7 +1536,7 @@ self.pixel_time
                 }
             }
         }
-self.pixel_time.retain(|_, v| !v.is_empty());
+        self.pixel_time.retain(|_, v| !v.is_empty());
         for qp in timed_out {
             self.stats.failed += 1;
             self.queue.requeue_front(qp);
@@ -1494,8 +1552,7 @@ self.pixel_time.retain(|_, v| !v.is_empty());
             SocketEvent::Open => {
                 self.connected = true;
                 self.hb_due = Some(
-                    Instant::now()
-                        + Duration::from_secs(self.cfg.connection.hb_initial_delay_s),
+                    Instant::now() + Duration::from_secs(self.cfg.connection.hb_initial_delay_s),
                 );
                 self.status("Socket connected");
             }
@@ -1559,7 +1616,10 @@ self.pixel_time.retain(|_, v| !v.is_empty());
             }
             // CONNACK -> init gönder (PacketHandler case "40")
             "40" => {
-                log::info!("socket.io handshake: connack -> sending init for board {}", self.board_id);
+                log::info!(
+                    "socket.io handshake: connack -> sending init for board {}",
+                    self.board_id
+                );
                 self.send_init();
                 self.init_warn_at = Some(
                     Instant::now()
@@ -1694,9 +1754,7 @@ self.pixel_time.retain(|_, v| !v.is_empty());
             }
             return;
         }
-        if pp_error::EXIT_CODES.contains(&code)
-            || pp_error::FATAL_CLOSE.contains(&code)
-        {
+        if pp_error::EXIT_CODES.contains(&code) || pp_error::FATAL_CLOSE.contains(&code) {
             let msg = format!("Fatal PixelPlace error code {code}");
             log::error!("{msg}");
             if let Some(s) = &self.sock {
@@ -1737,11 +1795,10 @@ self.pixel_time.retain(|_, v| !v.is_empty());
                 if let Some(num_str) = rest.strip_suffix('s') {
                     if let Ok(secs) = num_str.parse::<f64>() {
                         // JS: setTimeout(clear, secs*1000 + 3000)
-                        let total = secs
-                            + self.cfg.rate_limit.ratelimit_clear_extra_ms as f64 / 1000.0;
+                        let total =
+                            secs + self.cfg.rate_limit.ratelimit_clear_extra_ms as f64 / 1000.0;
                         self.ratelimit_clear_at =
                             Some(Instant::now() + Duration::from_secs_f64(total));
-                        return;
                     }
                 }
             }
@@ -1759,10 +1816,7 @@ self.pixel_time.retain(|_, v| !v.is_empty());
         let effective = self.cfg.connection.force_rate_ms.unwrap_or(clamped);
         if effective != self.rate {
             match self.cfg.connection.force_rate_ms {
-                Some(f) => log::info!(
-                    "~~RATE_CHANGE~~ server: {rate} -> forced {}ms (config)",
-                    f
-                ),
+                Some(f) => log::info!("~~RATE_CHANGE~~ server: {rate} -> forced {}ms (config)", f),
                 None => log::info!("~~RATE_CHANGE~~ server: {rate} -> using {clamped}"),
             }
         }
@@ -1811,10 +1865,9 @@ self.pixel_time.retain(|_, v| !v.is_empty());
             let Some(entries) = self.pixel_time.get_mut(&key) else {
                 continue;
             };
-            let Some(idx) = entries
-                .iter()
-                .position(|(_, qp)| qp.data.col == col && qp.data.brush == px.get(3).copied().unwrap_or(1))
-            else {
+            let Some(idx) = entries.iter().position(|(_, qp)| {
+                qp.data.col == col && qp.data.brush == px.get(3).copied().unwrap_or(1)
+            }) else {
                 continue;
             };
             let (sent_at, qp_confirmed) = entries.remove(idx);
@@ -1831,9 +1884,12 @@ self.pixel_time.retain(|_, v| !v.is_empty());
                 for (dx, dy) in [(0i32, -1i32), (0, 1), (-1, 0), (1, 0)] {
                     let nx = x + dx;
                     let ny = y + dy;
-                    let Some(expected) = self.cached_expected_color(nx, ny) else { continue };
+                    let Some(expected) = self.cached_expected_color(nx, ny) else {
+                        continue;
+                    };
                     let actual = self.canvas.get(nx as u32, ny as u32);
-                    if actual.is_some() && actual != Some(expected as u16)
+                    if actual.is_some()
+                        && actual != Some(expected as u16)
                         && actual != Some(color::OCEAN)
                         && self.protector.get_protected_color(nx, ny).is_none()
                     {
@@ -1922,8 +1978,12 @@ self.pixel_time.retain(|_, v| !v.is_empty());
     }
 
     fn on_fight_start(&mut self, value: &serde_json::Value) {
-        let Some(id) = value["id"].as_u64() else { return };
-        let Some(area) = self.areas.get_mut(id as usize) else { return };
+        let Some(id) = value["id"].as_u64() else {
+            return;
+        };
+        let Some(area) = self.areas.get_mut(id as usize) else {
+            return;
+        };
         area.state = 1;
         self.current_war_zone = area.name.clone();
         self.war_occurring = true;
@@ -2046,7 +2106,9 @@ self.pixel_time.retain(|_, v| !v.is_empty());
         if !self.drawing || self.draw_pending.get() == 0 {
             return;
         }
-        let Some(started) = self.draw_started_at else { return };
+        let Some(started) = self.draw_started_at else {
+            return;
+        };
         let elapsed_s = started.elapsed().as_secs_f64();
         // Beklenen süre: piksel sayısı / hedef hız × 3 (güvenlik payı), min 10sn
         let expected_s = (self.draw_total_px as f64 / self.pacer.cfg.target_pps.max(1.0)) * 3.0;
@@ -2056,7 +2118,9 @@ self.pixel_time.retain(|_, v| !v.is_empty());
         }
         log::warn!(
             "⏰ DRAW TIMEOUT: {} px, {:.1}s geçti (beklenen {:.1}s) — sonraki resme geçiliyor",
-            self.draw_total_px, elapsed_s, expected_s
+            self.draw_total_px,
+            elapsed_s,
+            expected_s
         );
         self.status("⏰ Zorla sonraki resme geçiliyor");
         // Takılı kalan tamirleri ve çizimleri temizle
@@ -2077,7 +2141,10 @@ self.pixel_time.retain(|_, v| !v.is_empty());
         let fail_d = self.stats.failed.saturating_sub(self.last_failed);
         let guard_d = self.pacer.burst_guard_hits - self.last_guard_hits;
         let draw_d = self.pacer.draw_sent.saturating_sub(self.last_draw_sent);
-        let prot_d = self.pacer.protect_sent.saturating_sub(self.last_protect_sent);
+        let prot_d = self
+            .pacer
+            .protect_sent
+            .saturating_sub(self.last_protect_sent);
         self.stats.ack_pps = placed_d as f64;
         self.last_placed = self.stats.placed;
         self.last_attempted = self.stats.attempted;

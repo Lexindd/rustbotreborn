@@ -29,8 +29,14 @@ const LOGO_PNG: &[u8] = include_bytes!("../../assets/logo.png");
 fn build_overlay_script() -> String {
     let logo_b64 = base64::engine::general_purpose::STANDARD.encode(LOGO_PNG);
     OVERLAY_JS
-        .replace("__STYLE_CSS__", &serde_json::to_string(REF_STYLE_CSS).unwrap())
-        .replace("__WRAP_HTML__", &serde_json::to_string(REF_WRAP_HTML).unwrap())
+        .replace(
+            "__STYLE_CSS__",
+            &serde_json::to_string(REF_STYLE_CSS).unwrap(),
+        )
+        .replace(
+            "__WRAP_HTML__",
+            &serde_json::to_string(REF_WRAP_HTML).unwrap(),
+        )
         .replace("__LOGO_B64__", &logo_b64)
 }
 
@@ -127,7 +133,10 @@ fn handle_ipc(cmd_tx: &tokio::sync::mpsc::UnboundedSender<UiCommand>, body: &str
                 auth_store::save_auth(&auth);
             }
             let board = if msg.board_id > 0 { msg.board_id } else { 0 };
-            let _ = cmd_tx.send(UiCommand::Init { board_id: board, auth });
+            let _ = cmd_tx.send(UiCommand::Init {
+                board_id: board,
+                auth,
+            });
         }
         "draw" => {
             let p = msg.payload;
@@ -252,7 +261,11 @@ fn spawn_bot_runtime(
             let path = std::env::current_exe()
                 .ok()
                 .map(|p| p.parent().unwrap().join("pps-diagnostic.log"))
-                .or_else(|| std::env::current_dir().ok().map(|d| d.join("pps-diagnostic.log")));
+                .or_else(|| {
+                    std::env::current_dir()
+                        .ok()
+                        .map(|d| d.join("pps-diagnostic.log"))
+                });
             match path {
                 Some(p) => {
                     let (tx, rx) = std::sync::mpsc::channel::<String>();
@@ -398,7 +411,8 @@ pub fn run(cfg: Config) -> anyhow::Result<()> {
     let proxy = event_loop.create_proxy();
     std::thread::spawn(move || {
         let mut evt_rx = evt_rx;
-        while let Some(ev) = evt_rx.blocking_recv() {            if proxy.send_event(UserEvent::Bot(ev)).is_err() {
+        while let Some(ev) = evt_rx.blocking_recv() {
+            if proxy.send_event(UserEvent::Bot(ev)).is_err() {
                 break;
             }
         }

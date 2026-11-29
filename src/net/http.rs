@@ -58,9 +58,7 @@ impl HttpClient {
         board_id: u32,
         conn: &crate::config::ConnectionConfig,
     ) -> anyhow::Result<Self> {
-        let http = reqwest::Client::builder()
-            .gzip(true)
-            .build()?;
+        let http = reqwest::Client::builder().gzip(true).build()?;
         Ok(Self {
             http,
             auth: std::sync::RwLock::new(auth),
@@ -112,15 +110,19 @@ impl HttpClient {
         if !auth.user_agent.is_empty() {
             mk("User-Agent", &auth.user_agent);
         }
-        mk("Referer", &format!("https://pixelplace.io/{}", self.board_id));
+        mk(
+            "Referer",
+            &format!("https://pixelplace.io/{}", self.board_id),
+        );
         h
     }
 
     fn json_headers(&self) -> HeaderMap {
         let mut h = self.base_headers();
-        h.insert("accept", HeaderValue::from_static(
-            "application/json, text/javascript, */*; q=0.01",
-        ));
+        h.insert(
+            "accept",
+            HeaderValue::from_static("application/json, text/javascript, */*; q=0.01"),
+        );
         h.insert("sec-fetch-dest", HeaderValue::from_static("empty"));
         h.insert("sec-fetch-mode", HeaderValue::from_static("cors"));
         h.insert(
@@ -223,7 +225,12 @@ impl HttpClient {
         let mut new_auth = self.get_auth();
         let mut found = false;
         for cookie in resp.headers().get_all(reqwest::header::SET_COOKIE) {
-            let first = cookie.to_str().unwrap_or("").split(';').next().unwrap_or("");
+            let first = cookie
+                .to_str()
+                .unwrap_or("")
+                .split(';')
+                .next()
+                .unwrap_or("");
             if first.starts_with("authKey=deleted") || first.is_empty() {
                 continue;
             }

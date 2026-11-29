@@ -13,24 +13,150 @@ pub struct Region {
 }
 
 pub const REGIONS: &[(i32, Region)] = &[
-    (-1, Region { name: "0,0", can_bot: true, can_protect: true }),
-    (0, Region { name: "Ocean", can_bot: true, can_protect: true }),
-    (1, Region { name: "Antarctica", can_bot: true, can_protect: true }),
-    (2, Region { name: "Coin Islands", can_bot: true, can_protect: true }),
-    (3, Region { name: "Renkolandia", can_bot: true, can_protect: true }),
-    (4, Region { name: "Premium Island", can_bot: true, can_protect: true }),
-    (5, Region { name: "Russia", can_bot: true, can_protect: false }),
-    (6, Region { name: "Greenland", can_bot: true, can_protect: false }),
-    (7, Region { name: "South America", can_bot: true, can_protect: false }),
-    (8, Region { name: "USA", can_bot: false, can_protect: false }),
-    (9, Region { name: "Central America", can_bot: false, can_protect: false }),
-    (10, Region { name: "Canada", can_bot: false, can_protect: false }),
-    (11, Region { name: "Alaska", can_bot: false, can_protect: false }),
-    (12, Region { name: "Australia", can_bot: false, can_protect: false }),
-    (13, Region { name: "Africa", can_bot: false, can_protect: false }),
-    (14, Region { name: "Europe", can_bot: false, can_protect: false }),
-    (15, Region { name: "Turkey", can_bot: false, can_protect: false }),
-    (16, Region { name: "Asia", can_bot: false, can_protect: false }),
+    (
+        -1,
+        Region {
+            name: "0,0",
+            can_bot: true,
+            can_protect: true,
+        },
+    ),
+    (
+        0,
+        Region {
+            name: "Ocean",
+            can_bot: true,
+            can_protect: true,
+        },
+    ),
+    (
+        1,
+        Region {
+            name: "Antarctica",
+            can_bot: true,
+            can_protect: true,
+        },
+    ),
+    (
+        2,
+        Region {
+            name: "Coin Islands",
+            can_bot: true,
+            can_protect: true,
+        },
+    ),
+    (
+        3,
+        Region {
+            name: "Renkolandia",
+            can_bot: true,
+            can_protect: true,
+        },
+    ),
+    (
+        4,
+        Region {
+            name: "Premium Island",
+            can_bot: true,
+            can_protect: true,
+        },
+    ),
+    (
+        5,
+        Region {
+            name: "Russia",
+            can_bot: true,
+            can_protect: false,
+        },
+    ),
+    (
+        6,
+        Region {
+            name: "Greenland",
+            can_bot: true,
+            can_protect: false,
+        },
+    ),
+    (
+        7,
+        Region {
+            name: "South America",
+            can_bot: true,
+            can_protect: false,
+        },
+    ),
+    (
+        8,
+        Region {
+            name: "USA",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        9,
+        Region {
+            name: "Central America",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        10,
+        Region {
+            name: "Canada",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        11,
+        Region {
+            name: "Alaska",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        12,
+        Region {
+            name: "Australia",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        13,
+        Region {
+            name: "Africa",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        14,
+        Region {
+            name: "Europe",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        15,
+        Region {
+            name: "Turkey",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
+    (
+        16,
+        Region {
+            name: "Asia",
+            can_bot: false,
+            can_protect: false,
+        },
+    ),
 ];
 
 pub fn region_by_code(code: i32) -> Region {

@@ -3,12 +3,12 @@
 //!   target\release\quickbench.exe            # bazla karşılaştır
 //!   target\release\quickbench.exe --init     # ilk bazı yaz (sonra kullanma)
 
-#[path = "../simcore/mod.rs"]
-#[allow(dead_code)]
-mod simcore;
 #[path = "../pixel/modes.rs"]
 #[allow(dead_code, clippy::all)]
 mod modes;
+#[path = "../simcore/mod.rs"]
+#[allow(dead_code)]
+mod simcore;
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -20,13 +20,19 @@ struct Counter;
 unsafe impl GlobalAlloc for Counter {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let p = System.alloc(layout);
-        if !p.is_null() && COUNT.load(Ordering::Relaxed) { ALLOCS.fetch_add(1, Ordering::Relaxed); }
+        if !p.is_null() && COUNT.load(Ordering::Relaxed) {
+            ALLOCS.fetch_add(1, Ordering::Relaxed);
+        }
         p
     }
-    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { System.dealloc(p, l); }
+    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        System.dealloc(p, l);
+    }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
         let q = System.realloc(p, l, n);
-        if !q.is_null() && COUNT.load(Ordering::Relaxed) { ALLOCS.fetch_add(1, Ordering::Relaxed); }
+        if !q.is_null() && COUNT.load(Ordering::Relaxed) {
+            ALLOCS.fetch_add(1, Ordering::Relaxed);
+        }
         q
     }
 }
@@ -35,9 +41,11 @@ static A: Counter = Counter;
 
 fn make_px(n: usize) -> modes::PixelSet {
     let mut px = modes::PixelSet::new(n, n);
-    for x in 0..n { for y in 0..n {
-        px.set(x as u32, y as u32, ((x * 7 + y * 13) % 32) as i32);
-    }}
+    for x in 0..n {
+        for y in 0..n {
+            px.set(x as u32, y as u32, ((x * 7 + y * 13) % 32) as i32);
+        }
+    }
     px
 }
 
@@ -106,7 +114,9 @@ fn main() {
     while start.elapsed() < Duration::from_secs(run_secs) {
         let wait = pacer.arm(start.elapsed().as_nanos());
         let until = Instant::now() + Duration::from_nanos(wait as u64);
-        while Instant::now() < until { std::hint::spin_loop(); }
+        while Instant::now() < until {
+            std::hint::spin_loop();
+        }
         sent += 1;
         let wi = (start.elapsed().as_secs() as usize).min(59);
         windows[wi] += 1;
@@ -116,7 +126,9 @@ fn main() {
     let overshoot = windows.iter().any(|w| *w > 86); // 1 sn pencerede 87+ = limit riski
     if long {
         for (i, w) in windows.iter().enumerate().take(run_secs as usize) {
-            if w > &0 { println!("sn {:02}: {} pps", i + 1, w); }
+            if w > &0 {
+                println!("sn {:02}: {} pps", i + 1, w);
+            }
         }
         println!("long_run_pps={pps:.2}");
         println!("long_run_utilization_pct={util:.2}");
@@ -150,23 +162,35 @@ fn main() {
         ("event_p50_us", p50, num("event_p50_us")),
         ("event_p99_us", p99, num("event_p99_us")),
         ("planning_ms", planning_ms, num("planning_ms")),
-        ("allocs_per_event", allocs as f64 / 200.0, num("allocs_per_event")),
+        (
+            "allocs_per_event",
+            allocs as f64 / 200.0,
+            num("allocs_per_event"),
+        ),
     ];
     let mut bad = Vec::new();
     for (name, now, base) in higher_worse {
         let floor = if name.starts_with("event_") { 2.0 } else { 0.0 };
         let limit = (base * 1.10).max(base + floor);
         if base > 0.0 && now > limit {
-            bad.push(format!("{name}: {now:.3} > limit {limit:.3} (baz {base:.3})"));
+            bad.push(format!(
+                "{name}: {now:.3} > limit {limit:.3} (baz {base:.3})"
+            ));
         }
     }
     let bp = num("pacer_pps");
-    if bp > 0.0 && pps < bp * 0.90 { bad.push(format!("pacer_pps: {pps:.2} < baz {bp:.2} (%10)")); }
-    if overshoot { bad.push("1 sn pencerede limit asimi".to_string()); }
+    if bp > 0.0 && pps < bp * 0.90 {
+        bad.push(format!("pacer_pps: {pps:.2} < baz {bp:.2} (%10)"));
+    }
+    if overshoot {
+        bad.push("1 sn pencerede limit asimi".to_string());
+    }
     if bad.is_empty() {
         println!("QUICKBENCH_OK");
     } else {
-        for b in &bad { println!("QUICKBENCH_FAIL: {b}"); }
+        for b in &bad {
+            println!("QUICKBENCH_FAIL: {b}");
+        }
         std::process::exit(1);
     }
 }

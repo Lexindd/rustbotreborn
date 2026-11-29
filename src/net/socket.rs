@@ -138,7 +138,7 @@ fn spawn_pipeline(
                 Some(Ok(Message::Ping(_))) => {
                     // tungstenite answers pings automatically while reading.
                 }
-                            Some(Ok(Message::Close(cf))) => {
+                Some(Ok(Message::Close(cf))) => {
                     let _ = events.send(SocketEvent::Closed(
                         cf.as_ref().map(|f| u16::from(f.code)),
                         cf.map(|f| f.reason.to_string()).unwrap_or_default(),

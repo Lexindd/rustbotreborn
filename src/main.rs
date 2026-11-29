@@ -18,11 +18,7 @@ fn main() -> anyhow::Result<()> {
 
     // config.toml çalışma dizininde aranır; yoksa Config::default() ile yazılır.
     let cfg_dir = std::env::current_dir().or_else(|_| {
-        std::env::current_exe().map(|p| {
-            p.parent()
-                .map(|d| d.to_path_buf())
-                .unwrap_or_default()
-        })
+        std::env::current_exe().map(|p| p.parent().map(|d| d.to_path_buf()).unwrap_or_default())
     })?;
     let (cfg, path) = Config::load_or_create(&cfg_dir);
     log::info!("config: {}", path.display());

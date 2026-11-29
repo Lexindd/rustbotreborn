@@ -297,7 +297,9 @@ impl BaseMode {
                     }
                 }
                 items.sort_by(|a, b| {
-                    a.0.partial_cmp(&b.0).unwrap().then(a.1.partial_cmp(&b.1).unwrap())
+                    a.0.partial_cmp(&b.0)
+                        .unwrap()
+                        .then(a.1.partial_cmp(&b.1).unwrap())
                 });
                 c.extend(items.into_iter().map(|(_, _, c)| c));
                 c
@@ -359,7 +361,7 @@ impl BaseMode {
                         items.push((it, (x, y)));
                     }
                 }
-                items.sort_by(|a, b| b.0.cmp(&a.0)); // descending, stable
+                items.sort_by_key(|a| std::cmp::Reverse(a.0)); // descending, stable
                 c.extend(items.into_iter().map(|(_, c)| c));
                 c
             }
@@ -403,7 +405,7 @@ impl BaseMode {
                         }
                     }
                 }
-                rest.sort_by(|a, b| b.0.cmp(&a.0)); // descending, stable
+                rest.sort_by_key(|a| std::cmp::Reverse(a.0)); // descending, stable
                 c.extend(rest.into_iter().map(|(_, c)| c));
                 c
             }
@@ -438,7 +440,9 @@ impl BaseMode {
                     }
                 }
                 items.sort_by(|p, q| {
-                    p.0.partial_cmp(&q.0).unwrap().then(p.1.partial_cmp(&q.1).unwrap())
+                    p.0.partial_cmp(&q.0)
+                        .unwrap()
+                        .then(p.1.partial_cmp(&q.1).unwrap())
                 });
                 c.extend(items.into_iter().map(|(_, _, c)| c));
                 c
@@ -502,9 +506,9 @@ impl BaseMode {
                 while by < hu {
                     let mut bx = 0usize;
                     while bx < wu {
-                        for y in 0..4usize {
-                            for x in 0..7usize {
-                                if pattern[y][x] == 1 {
+                        for (y, row) in pattern.iter().enumerate() {
+                            for (x, cell) in row.iter().enumerate() {
+                                if *cell == 1 {
                                     let px = bx + x;
                                     let py = by + y;
                                     if px < wu && py < hu {
@@ -702,12 +706,7 @@ impl ModeConfig {
                 let cy = (px.height / 2) as f64;
                 let mut keyed: Vec<(f64, Coord)> = coords
                     .into_iter()
-                    .map(|c| {
-                        (
-                            (c.0 as f64 - cx).abs() + (c.1 as f64 - cy).abs(),
-                            c,
-                        )
-                    })
+                    .map(|c| ((c.0 as f64 - cx).abs() + (c.1 as f64 - cy).abs(), c))
                     .collect();
                 keyed.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
                 keyed.into_iter().map(|(_, c)| c).collect()
@@ -815,7 +814,7 @@ fn rows_fallback(w: u32, h: u32) -> Vec<Coord> {
 
 /// HAMILTONIAN_SNAKE — JS backbite algoritması.
 fn hamiltonian_snake(w: usize, h: usize) -> Vec<Coord> {
-    if w < 2 || h < 2 || w % 2 != 0 || h % 2 != 0 {
+    if w < 2 || h < 2 || !w.is_multiple_of(2) || !h.is_multiple_of(2) {
         log::warn!("Hamiltonian Snake requires even width/height; falling back to rows");
         return rows_fallback(w as u32, h as u32);
     }
@@ -825,13 +824,9 @@ fn hamiltonian_snake(w: usize, h: usize) -> Vec<Coord> {
     let in_lattice = |p: (i64, i64)| p.0 >= 0 && p.0 <= xmax && p.1 >= 0 && p.1 <= ymax;
 
     let mut rng = rand::thread_rng();
-    let start = (
-        rng.gen_range(0..w as i64),
-        rng.gen_range(0..h as i64),
-    );
+    let start = (rng.gen_range(0..w as i64), rng.gen_range(0..h as i64));
     let mut path: Vec<(i64, i64)> = vec![start];
-    let nattempts =
-        (10.0 * n as f64 * ((2 + n) as f64).ln().powi(2)).ceil() as usize;
+    let nattempts = (10.0 * n as f64 * ((2 + n) as f64).ln().powi(2)).ceil() as usize;
 
     fn reverse_range(path: &mut [(i64, i64)], i1: usize, i2: usize) {
         let jlim = (i2 + 1 - i1) / 2;
@@ -973,10 +968,14 @@ fn human_paint(w: usize, h: usize, doodle: bool) -> Vec<Coord> {
     #[allow(unused_assignments)]
     let (mut lx, mut ly) = (0i64, 0i64);
 
-    let random_index = |u: usize, rnd: &mut dyn FnMut() -> f64| -> usize {
-        (rnd() * u as f64) as usize
-    };
-    let near = |unvisited: &[i64], u: usize, cx: i64, cy: i64, rnd: &mut dyn FnMut() -> f64| -> Option<i64> {
+    let random_index =
+        |u: usize, rnd: &mut dyn FnMut() -> f64| -> usize { (rnd() * u as f64) as usize };
+    let near = |unvisited: &[i64],
+                u: usize,
+                cx: i64,
+                cy: i64,
+                rnd: &mut dyn FnMut() -> f64|
+     -> Option<i64> {
         if u == 0 {
             return None;
         }
@@ -1026,18 +1025,14 @@ fn human_paint(w: usize, h: usize, doodle: bool) -> Vec<Coord> {
                 return;
             }
             let k = y * self.w + x;
-            if remove_key_pub(self.unvisited, self.uidx, self.u, k) {
-                self.coords.push((x as u32, y as u32));
-                *self.lx = x;
-                *self.ly = y;
-            } else if self.doodle {
+            if remove_key_pub(self.unvisited, self.uidx, self.u, k) || self.doodle {
                 self.coords.push((x as u32, y as u32));
                 *self.lx = x;
                 *self.ly = y;
             }
         }
     }
-    fn remove_key_pub(unvisited: &mut Vec<i64>, uidx: &mut [u32], u: &mut usize, k: i64) -> bool {
+    fn remove_key_pub(unvisited: &mut [i64], uidx: &mut [u32], u: &mut usize, k: i64) -> bool {
         let idx = uidx[k as usize] as usize;
         if idx == 0 {
             return false;
@@ -1118,15 +1113,7 @@ fn human_paint(w: usize, h: usize, doodle: bool) -> Vec<Coord> {
         u: &mut u,
         doodle,
     };
-    curve(
-        &mut ctx,
-        &mut rnd,
-        &mut step_spacing,
-        bx,
-        by,
-        bx,
-        by,
-    );
+    curve(&mut ctx, &mut rnd, &mut step_spacing, bx, by, bx, by);
     ctx.place(bx, by);
 
     let mut unproductive = 0usize;
@@ -1189,7 +1176,15 @@ fn human_paint(w: usize, h: usize, doodle: bool) -> Vec<Coord> {
         let ey = by + (wob0 * (big_c * ct + big_d * st_)).round() as i64;
         let start_lx = *ctx.lx;
         let start_ly = *ctx.ly;
-        curve(&mut ctx, &mut rnd, &mut step_spacing, start_lx, start_ly, ex, ey);
+        curve(
+            &mut ctx,
+            &mut rnd,
+            &mut step_spacing,
+            start_lx,
+            start_ly,
+            ex,
+            ey,
+        );
 
         let before = *ctx.u;
         let s0 = arc_steps;
@@ -1237,7 +1232,10 @@ fn human_paint(w: usize, h: usize, doodle: bool) -> Vec<Coord> {
                 let wob = 1.0 + w_scale * (0.06 * w1 + 0.025 * w2);
                 let ox = big_a * ct - big_b * st_;
                 let oy = big_c * ct + big_d * st_;
-                ctx.place(bx + (wob * ox).round() as i64, by + (wob * oy).round() as i64);
+                ctx.place(
+                    bx + (wob * ox).round() as i64,
+                    by + (wob * oy).round() as i64,
+                );
                 let nct = ct * cd - st_ * sd;
                 let nst = st_ * cd + ct * sd;
                 ct = nct;
@@ -1379,7 +1377,7 @@ fn doodle(w: usize, h: usize) -> Vec<Coord> {
             }
         }
     }
-    rest.sort_by(|a, b| b.0.cmp(&a.0)); // descending
+    rest.sort_by_key(|a| std::cmp::Reverse(a.0)); // descending
     coords.extend(rest.into_iter().map(|(_, c)| c));
     coords
 }

@@ -49,6 +49,10 @@ fn deterministic_plan_hashes_match_baseline() {
         let mode = modes::BaseMode::parse(name).expect("geçerli mod");
         let coords = modes::compose(mode, &[], &px);
         assert_eq!(coords.len(), len, "{name} uzunluğu değişti");
-        assert_eq!(hash(&coords), want, "{name} plan hash'i değişti (parite bozuldu)");
+        assert_eq!(
+            hash(&coords),
+            want,
+            "{name} plan hash'i değişti (parite bozuldu)"
+        );
     }
 }

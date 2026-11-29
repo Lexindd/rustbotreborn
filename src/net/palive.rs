@@ -16,10 +16,11 @@ fn random_string(list: &[u8], num: usize, rng: &mut impl Rng) -> String {
 
 /// JS `getTDelay`.
 pub fn get_t_delay(server_time: f64) -> i64 {
-    (server_time - (std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs_f64())) as i64
+    (server_time
+        - (std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64())) as i64
 }
 
 /// JS `getPalive(tDelay, userId)`.
@@ -28,13 +29,12 @@ pub fn get_palive(t_delay: i64, user_id: i64) -> String {
     // [6,5,9,4,5] + wsv(3) + wsa(6) + wsb(6) + pSave(3)
     let sequence_lengths = [6usize, 5, 9, 4, 5, 3, 6, 6, 3];
 
-    let current_timestamp =
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_secs() as i64
-            + t_delay
-            - 5400;
+    let current_timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+        + t_delay
+        - 5400;
     let timestamp_chars: Vec<char> = current_timestamp.to_string().chars().collect();
 
     let mut result = String::new();
@@ -59,7 +59,11 @@ pub fn get_palive(t_delay: i64, user_id: i64) -> String {
     // funny owicode !!!!
     result.push(user_id.to_string().chars().next().unwrap_or('0'));
     let tail = random_string(
-        if rng.gen_range(0..2) == 1 { CHARS2 } else { CHARS1 },
+        if rng.gen_range(0..2) == 1 {
+            CHARS2
+        } else {
+            CHARS1
+        },
         if rng.gen_range(0..2) == 1 {
             rng.gen_range(4..=20)
         } else {

@@ -64,15 +64,16 @@ impl DrawPending {
     }
     /// Decrements; returns true when the counter just reached zero.
     pub fn dec(&self) -> bool {
-        self.0.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
-            if v > 0 {
-                Some(v - 1)
-            } else {
-                None
-            }
-        })
-        .ok()
-        == Some(0)
+        self.0
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+                if v > 0 {
+                    Some(v - 1)
+                } else {
+                    None
+                }
+            })
+            .ok()
+            == Some(0)
     }
 }
 

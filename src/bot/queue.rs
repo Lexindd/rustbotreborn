@@ -5,11 +5,11 @@
 //!  - position dedup index with FRONT priority promotion
 //!  - skip-ahead batch resolution handled by the bot core
 
-use std::collections::VecDeque;
 use hashbrown::HashMap;
+use std::collections::VecDeque;
 
-use crate::config::{PacerConfig, QueueConfig};
 use crate::bot::protector::{PixelData, QueuedPixel};
+use crate::config::{PacerConfig, QueueConfig};
 
 #[inline]
 pub fn pos_key(x: i32, y: i32) -> u64 {
@@ -18,10 +18,8 @@ pub fn pos_key(x: i32, y: i32) -> u64 {
 
 /// JS `validateCoord` / `validatePixelData`.
 pub fn validate_pixel(data: &PixelData, max_coord: i64) -> bool {
-    let coord_ok = data.x >= 0
-        && data.y >= 0
-        && (data.x as i64) < max_coord
-        && (data.y as i64) < max_coord;
+    let coord_ok =
+        data.x >= 0 && data.y >= 0 && (data.x as i64) < max_coord && (data.y as i64) < max_coord;
     let col_ok = (0..=255).contains(&data.col);
     let brush_ok = (1..=4).contains(&data.brush);
     coord_ok && col_ok && brush_ok
@@ -188,8 +186,11 @@ impl PixelQueue {
         self.map.insert(id, qp);
     }
 
-        pub fn peek_front_data(&self) -> Option<&PixelData> {
-        self.order.front().and_then(|id| self.map.get(id)).map(|q| &q.data)
+    pub fn peek_front_data(&self) -> Option<&PixelData> {
+        self.order
+            .front()
+            .and_then(|id| self.map.get(id))
+            .map(|q| &q.data)
     }
 
     pub fn pop_front(&mut self) -> Option<QueuedPixel> {
@@ -378,8 +379,7 @@ impl Pacer {
         }
         self.pace_count += 1.0;
         let target_gap = 1000.0 / self.cfg.target_pps;
-        let ideal = self.pace_start.unwrap_or(now)
-            + self.pace_count * target_gap;
+        let ideal = self.pace_start.unwrap_or(now) + self.pace_count * target_gap;
         let mut gap = ideal - now;
         if gap <= 0.0 {
             // Izgarayi simdiye hizala: bu slot kacti, sonraki tam ritimde.
@@ -408,16 +408,31 @@ mod tests {
     use crate::bot::protector::{PixelData, QueuedPixel, ResolveFn};
 
     fn px(x: i32, y: i32) -> PixelData {
-        PixelData { x, y, col: 1, brush: 1, protect: false, wars: false, force: false, side: 1 }
+        PixelData {
+            x,
+            y,
+            col: 1,
+            brush: 1,
+            protect: false,
+            wars: false,
+            force: false,
+            side: 1,
+        }
     }
     fn qp(x: i32, y: i32) -> QueuedPixel {
-        QueuedPixel { data: px(x, y), speed: 0.0, requeued: false, null_retry: 0, resolve: None }
+        QueuedPixel {
+            data: px(x, y),
+            speed: 0.0,
+            requeued: false,
+            null_retry: 0,
+            resolve: None,
+        }
     }
 
     #[test]
     fn dedup_merge_then_pop_leaves_no_stale_index() {
         let mut q = PixelQueue::new(Default::default());
-            q.requeue_front(qp(5, 5));
+        q.requeue_front(qp(5, 5));
         assert_eq!(q.len(), 1);
 
         // same coordinate -> merge (no duplicate)
