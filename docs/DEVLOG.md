@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 16:00] Faz 1 — ölçüm altyapısı (quickbench + sim + golden)
+- Durum: BAŞARILI
+- Ne yapıldı: `pre-optimization` tag'i atıldı (031cee4). Ağsız `quickbench` (olay→gönderim p50/p99, planlama, 3 sn pacer doğruluğu, allocation), `sim` (sahte saldırgan, fifo/lifo stratejileri), `golden` plan-hash testi (18 deterministik mod) ve `docs/bench-baseline.json` eklendi. Cargo.toml'a `[profile.fast]` eklendi. WORKFLOW.md'ye quickbench kuralı eklendi.
+- Değişen dosyalar: Cargo.toml, docs/WORKFLOW.md, docs/BENCHMARKS.md, src/simcore/mod.rs (yeni), src/bin/{quickbench,sim,golden}.rs (yeni), tests/golden.rs (yeni), docs/bench-baseline.json (yeni), docs/DEVLOG.md
+- Derleme: OK (`cargo build --release --bins`). Test: golden dahil 4/4 geçti. `quickbench`: QUICKBENCH_OK.
+- Ölçüm: p50 0,1 µs, p99 0,1–3,6 µs (gürültü, 2 µs tolerans), planlama 0,082 ms, allocation 0/olay, pacer 85,00 pps / %100 utilization / limit aşımı yok. Sim fifo: p50 790 µs / p99 2394 µs; lifo: p50 630 µs / p99 1411 µs (en-yeni-önce daha iyi, varsayılan aday).
+- Commit: (bu commit, yerel; push YOK)
+- Notlar: `write_packet` başta `format!` ile allocation yapıyordu; elle bayt yazmaya çevirildi (hot path 0 allocation). quickbench p99'de 0,2→3,6 µs ölçüm gürültüsü görüldü; baz karşılaştırmasına 2 µs mutlak tolerans eklendi, yanlış geri alma önlendi. `--init` yalnızca ilk baz için kullanıldı. Sonraki adım: Faz 2 pacer/zamanlama (timeBeginPeriod, TCP_NODELAY doğrulaması, hedef 85/max 87 config uyumu).
+
 ## [2026-11-29 15:10] Ölçüm altyapısı (baseline) kuruldu
 - Durum: BAŞARILI
 - Ne yapıldı: Ağ kullanmayan ayrı benchmark binary'si (`src/bin/bench.rs`) kuruldu; 21 mod × 3 görsel boyutu için planlama süresi, üretim hızı, bellek ve allocation ölçüldü. Her test ayrı süreçte ve 10 sn üst sınırla çalışıyor; ilerleme satırları basılıyor. Flamegraph/perf/backtrace bu toolchain'de kullanılamadığı için stage bazlı sıcak yol profili alındı. Ön hesaplama stratejisi ARCHITECTURE.md'ye, tüm sonuçlar BENCHMARKS.md'ye yazıldı. Bot mantığı değiştirilmedi.

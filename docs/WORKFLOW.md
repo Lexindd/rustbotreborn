@@ -70,6 +70,15 @@ Daha eski bir noktaya dönmek istenirse (örn. "2 commit önceye dön"):
 - Paylaşılmış (push edilmiş) geçmişi bozmamak için `git revert` tercih et.
 - `git reset --hard` ve `git push --force` **sadece kullanıcı açıkça isterse** ve riski anlattıktan sonra kullanılır.
 
+## 5. Performans/zamanlama değişiklikleri
+
+Performansı veya zamanlamayı etkileyen her değişiklikten sonra:
+
+1. `cargo build --release --bin quickbench` ve `target\release\quickbench.exe` çalıştır.
+2. Sonuç `docs/BENCHMARKS.md` ve `docs/DEVLOG.md`'ye yazılır (önce/sonra sayılar).
+3. `QUICKBENCH_FAIL` (bazdan %10+ kötüleşme veya 1 sn limit aşımı) ise **commit etme**; değişikliği geri al, DEVLOG'a "denendi, işe yaramadı" yaz.
+4. `docs/bench-baseline.json` yalnızca kullanıcı açıkça isterse güncellenir. `--init` bayrağı ilk baz oluşturmak dışında kullanılmaz.
+
 ## 4. Güvenlik ağı
 
 - Riskli büyük işlerden önce geçici branch aç: `git checkout -b deneme/<is-adi>`. Başarılı olursa main'e birleştir, olmazsa branch'i at.

@@ -182,6 +182,39 @@ ise tek allocation ve 8 MB ile en verimli.
 - `profile`/`stages` modlarındaki thread/Mutex/sleep yalnızca profilleme
   altyapısına aittir, `run` metriklerine karışmaz.
 
+## Faz 1 baseline — quickbench / sim (2026-11-29, `pre-optimization`)
+
+Komutlar (her biri <60 sn):
+
+```
+cargo build --release --bins
+target\release\quickbench.exe          # docs/bench-baseline.json ile karşılaştırır
+target\release\sim.exe 20 3 fifo
+target\release\sim.exe 20 3 lifo
+cargo test --release                   # golden plan hash'leri dahil
+```
+
+`docs/bench-baseline.json` ilk çalıştırmada `--init` ile oluşturuldu; **bundan sonra sadece kullanıcı isterse güncellenir.** quickbench, bazdan %10+ kötüleşmede veya 1 sn'lik pencerede limit aşımında `exit 1` verir. Mikrosaniye mertebesi gecikmelerde ölçüm gürültüsü için 2 µs mutlak tolerans uygulanır.
+
+| Metrik | Baz | Doğrulama koşusu |
+|---|---:|---:|
+| Olay→gönderim p50 (µs) | 0,100 | 0,100 |
+| Olay→gönderim p99 (µs) | 0,200 | 0,100 (gürültü toleransı: +2 µs) |
+| Planlama 256×256 ROWS (ms) | 0,080 | 0,082 |
+| Hot path allocation / olay | 0,000 | 0,000 |
+| Pacer gerçekleşen pps (3 sn) | 85,00 | 85,00 |
+| Utilization (%) | 100,00 | 100,00 |
+| 1 sn pencerede limit aşımı | yok | yok |
+
+Sahte saldırgan simülasyonu (20 pps, 3 sn, 500 µs sabit olay aktarım gecikmesi, 256×256 korumalı alan):
+
+| Strateji | Saldırı | Onarım | Tepki p50 (µs) | Tepki p99 (µs) | Başarı (%) | Gerçekleşen pps |
+|---|---:|---:|---:|---:|---:|---:|
+| FIFO (eski-önce) | 33 | 33 | 790 | 2394 | 100 | 11,00 |
+| LIFO (en-yeni-önce) | 33 | 33 | **630** | **1411** | 100 | 11,00 |
+
+Not: sim'deki `achieved_pps` yalnızca 33 onarım / 3 sn olduğu için düşüktür; gerçek botun çizim bütçesi bu modele dahil değildir.
+
 ## Notlar
 
 - Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler

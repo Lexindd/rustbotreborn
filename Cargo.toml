@@ -36,3 +36,9 @@ panic = "abort"
 [profile.dev]
 opt-level = 0
 debug = true
+
+# Iterasyon için hızlı profil: final ölçümler her zaman --release ile yapılır.
+[profile.fast]
+inherits = "release"
+lto = "thin"
+codegen-units = 16

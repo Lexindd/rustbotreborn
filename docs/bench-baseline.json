@@ -1,0 +1,9 @@
+{
+  "event_p50_us": 0.100,
+  "event_p99_us": 0.200,
+  "planning_ms": 0.080,
+  "allocs_per_event": 0.000,
+  "pacer_pps": 85.00,
+  "utilization_pct": 100.00,
+  "one_second_overshoot": false
+}
