@@ -344,6 +344,48 @@ draw_pending: DrawPending::new(),
         let _ = self.evt.send(e);
     }
 
+    /// Sıcak yol: `["p",[[x,y,col,brush?],...]]` paketini bayt diliminde
+    /// doğrudan ayrıştırır. Başarısız olursa çağıran serde_json'a düşer.
+    fn parse_pixel_list_bytes(bytes: &[u8]) -> Option<Vec<[i32; 3]>> {
+        let mut i = 0;
+        while i < bytes.len() && bytes[i] != b'[' { i += 1; }
+        i += 1;
+        while i < bytes.len() && bytes[i] != b'[' { i += 1; }
+        i += 1;
+        if i < bytes.len() && bytes[i] == b']' {
+            return Some(Vec::new());
+        }
+        let mut out = Vec::new();
+        let mut triple = [0i32; 3];
+        let mut n = 0usize;
+        while i < bytes.len() {
+            let mut neg = false;
+            if bytes[i] == b'-' { neg = true; i += 1; }
+            let start = i;
+            let mut v = 0i32;
+            while i < bytes.len() && bytes[i].is_ascii_digit() {
+                v = v.wrapping_mul(10).wrapping_add((bytes[i] - b'0') as i32);
+                i += 1;
+            }
+            if i == start { i += 1; continue; }
+            if neg { v = v.wrapping_neg(); }
+            triple[n] = v;
+            n += 1;
+            if n == 3 {
+                out.push(triple);
+                n = 0;
+                // 4. alan (brush) varsa atla.
+                if i < bytes.len() && bytes[i] == b',' {
+                    let save = i;
+                    i += 1;
+                    while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
+                    if i == save + 1 { i = save; }
+                }
+            }
+        }
+        if n != 0 || out.is_empty() { None } else { Some(out) }
+    }
+
     /// Parses PIXEL/CANVAS packet payloads: `[[x,y,col,brush?],...]` or a flat
     /// `[x,y,col,...]` numeric array.
     fn parse_pixel_list(value: &serde_json::Value) -> Option<Vec<[i32; 3]>> {
@@ -1522,6 +1564,14 @@ self.pixel_time.retain(|_, v| !v.is_empty());
             // application message: `42[<name>,<value>]`
             "42" => {
                 let Some(json) = json_part else { return };
+                // Sıcak yol: PIXEL olayını serde_json yerine bayt diliminde ayrıştır.
+                // Parite bozulursa (None) aşağıdaki genel ayrıştırıcıya düşer.
+                if json.starts_with("[\"p\",[[") {
+                    if let Some(pixels) = Self::parse_pixel_list_bytes(json.as_bytes()) {
+                        self.on_pixels_list(pixels);
+                        return;
+                    }
+                }
                 // Buyuk paketler (yogun board'da binlerce piksellik PIXEL
                 // yayinlari) bot gorevini ms'lerce bloklamasin: parse isini
                 // thread havuzuna tasi.
@@ -1716,6 +1766,10 @@ self.pixel_time.retain(|_, v| !v.is_empty());
         let Some(pixels) = Self::parse_pixel_list(&value) else {
             return;
         };
+        self.on_pixels_list(pixels);
+    }
+
+    fn on_pixels_list(&mut self, pixels: Vec<[i32; 3]>) {
         // Canvas live update (SKIP-AHEAD FIX: always process).
         self.canvas.load_pixels(&pixels);
 
@@ -2105,5 +2159,19 @@ mod tests {
         // regression: exact-match `text == "0"` missed the JSON-carrying frame
         let (id, _) = Core::split_socket_io("0{\"sid\":\"x\"}");
         assert_eq!(id, "0");
+    }
+
+    #[test]
+    fn fast_pixel_parser_matches_serde() {
+        for json in [
+            r#"["p",[[1,2,3],[4,5,6,1],[-1,8,9]]]"#,
+            r#"["p",[[100,200,15,4],[101,201,16,4]]]"#,
+            r#"["p",[]]"#,
+        ] {
+            let value: serde_json::Value = serde_json::from_str(json).unwrap();
+            let slow = Core::parse_pixel_list(&value[1]).unwrap();
+            let fast = Core::parse_pixel_list_bytes(json.as_bytes()).unwrap();
+            assert_eq!(slow, fast, "parser paritesi bozuldu: {json}");
+        }
     }
 }

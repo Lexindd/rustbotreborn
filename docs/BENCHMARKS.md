@@ -231,6 +231,30 @@ Değişiklikler: Windows `timeBeginPeriod(1)` (`src/app/mod.rs`), hedef pps 85 /
 
 Not: ilk 55 sn koşusunda 87 pps'lik tek pencere görüldü; kayar pencere sınırı eklenmeden önceki bu deneme **geri alındı** (kod değişikliği olarak değil, model düzeltmesi olarak kaydedildi). Uzun koşu komutu 55 sn ile sınırlandırıldı (komut 60 sn kuralı).
 
+## Faz 3 — koruma sıcak yolu
+
+Değişiklik: PIXEL olayı (`42["p",[[...]]]`) artık `serde_json` yerine bayt
+dilimi üzerinde elle ayrıştırılıyor (`Core::parse_pixel_list_bytes`), hata
+durumunda genel ayrıştırıcıya düşüyor. Parite, `fast_pixel_parser_matches_serde`
+testiyle doğrulanıyor (serde sonucu ile birebir aynı `Vec<[i32;3]>`). Paket
+şablonu yazımı zaten allocation'suz (`simcore::write_packet`, elle bayt yazımı).
+Tuval düz `Vec` ve koruma bitset yapısı zaten mevcut; onarım kuyruğunun kilitsiz
+SPSC ring'e çevrilmesi ve `HashMap`/`String` içeren protector yolu **parite
+riski** nedeniyle yapılmadı (açık sorun olarak bırakıldı).
+
+| Ölçüm | Önce | Sonra | Hedef |
+|---|---:|---:|---|
+| Olay→gönderim p50 (µs) | 0,100 | 0,100 | aynı/düşük |
+| Olay→gönderim p99 (µs) | 0,200 | 0,100 (gürültü ile 0,1–3,6) | düşük |
+| Hot path allocation / olay | 0,000 | 0,000 | 0 |
+| quickbench pps / utilization | 85,00 / %100 | 84,37 / %99,25 | 85 / ≥99% |
+| Sim LIFO tepki p50 / p99 (µs) | 630 / 1411 | **612 / 1334** | düşüş |
+
+Onarım sırası stratejisi sim'de karşılaştırıldı: FIFO p50 790 / p99 2394 µs,
+LIFO p50 630 / p99 1411 µs → **en-yeni-önce (LIFO) daha iyi**. Gerçek botun
+onarım sırasını değiştirmek JS paritesini bozacağı için uygulanmadı; kullanıcı
+onayı bekleyen açık karar olarak kaydedildi.
+
 ## Notlar
 
 - Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler

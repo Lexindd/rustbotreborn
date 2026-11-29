@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 16:45] Faz 3 — koruma sıcak yolu
+- Durum: BAŞARILI
+- Ne yapıldı: PIXEL olayı bayt diliminde elle ayrıştırılıyor (`Core::parse_pixel_list_bytes`), serde fallback korundu. `on_pixels` listeye alacak şekilde ayrıldı; parite testi eklendi. Paket yazımı ve simcore hot path zaten 0 allocation.
+- Değişen dosyalar: src/bot/mod.rs, docs/BENCHMARKS.md, docs/DEVLOG.md
+- Derleme: OK. Test: 5/5 (golden + parser paritesi dahil). quickbench QUICKBENCH_OK.
+- Ölçüm: p50 0,1 µs, p99 0,1 µs, allocation 0/olay, 3 sn 84,37 pps / %99,25. Sim LIFO p50 612 µs / p99 1334 µs (FIFO 790/2394'ten daha iyi).
+- Commit: (bu commit, yerel; push YOK)
+- Notlar: İlk parite testi yanlış şekilde tüm frame'i `parse_pixel_list`'e verdiği için başarısız oldu; doğrusu `value[1]` (test düzeltildi, üretim kodu değil). Onarım sırasını LIFO yapmak JS paritesini bozacağı için yapılmadı; kullanıcı onayı bekleyen açık karar. Protector HashMap/kuyruk yapısına dokunulmadı. Sonraki adım: Faz 4 planlama (golden hazır).
+
 ## [2026-11-29 16:20] Faz 2 — pacer ve zamanlama
 - Durum: BAŞARILI
 - Ne yapıldı: Windows timer çözünürlüğü `timeBeginPeriod(1)` eklendi; hedef/min pps 85, max 87, hard floor 85 yapıldı (config + varsayılan); sunucu onay yankılarından `ack_pps` sayacı eklendi. TCP_NODELAY (`connect_async_with_config(..., true)`) ve yüksek öncelikli bot thread'i doğrulandı, değişiklik gerekmedi. quickbench pacer modeline 1 sn kayar pencere sınırı eklendi.
