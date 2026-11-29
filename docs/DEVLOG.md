@@ -5,13 +5,13 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 ---
 
 ## [2026-11-29 14:35] CEF iskeleti kaldırılıp tao/wry derleme düzeni kuruldu, repo sadeleştirildi
-- Durum: BAŞLADI
-- Ne yapıldı: Git geçmişinde çalışan tao/wry manifesti olmadığı doğrulandı (1de3790 boş, 11496b2 yalnızca CEF). Kullanıcı onayıyla CEF kaldırılacak, dağıtım/yedek çıktıları silinecek, dokümanlar sadeleştirilecek.
-- Değişen dosyalar: henüz yok (analiz tamamlandı)
-- Derleme: HATA (mevcut CEF manifesti GNU hedefinde `cef-dll-sys` build scriptinde duruyor)
-- Ölçüm: -
-- Commit: yok
-- Notlar: MSVC toolchain kurulu ama `link.exe` yok; derleme GNU toolchain ile denenecek. Git push YASAK (kullanıcı talebi).
+- Durum: BAŞARILI
+- Ne yapıldı: CEF bağımlılıkları ve yarım kalan main.rs/build.rs kaldırıldı; kaynak kodun gerektirdiği tao/wry/tokio vb. bağımlılıklar sürüm uyumluluğuyla eklendi. 4 zip, installer_dist/, installer_package/, kurulum scriptleri, assets/assets/ yedeği silindi. config.toml Config::default() çıktısından yeniden üretildi. .gitignore, docs/ARCHITECTURE.md eklendi; README UTF-8 yeniden yazıldı; eski log docs/CHANGELOG-eski.md'ye taşındı.
+- Değişen dosyalar: Cargo.toml, Cargo.lock, src/main.rs, config.toml, README.md, .gitignore, docs/*; silinen: build.rs, INSTALL.bat, install.ps1, setup.iss, 4 zip, installer_dist/, installer_package/, assets/assets/, degisiklik-logu.md (taşındı)
+- Derleme: OK (`cargo build --release`, GNU toolchain). `cargo clippy --release` 22 uyarı ama hepsi dokunulmamış kaynak dosyalarında; yeni/degistirilen dosyalarda uyari yok. `cargo test --release`: 3/3 geçti.
+- Ölçüm: repo boyutu 191.454.594 B -> 664.576 B (~190,8 MB azalma); izlenen dosya 799 -> 35 (target/.git hariç).
+- Commit: bu commit (yerel, push YOK)
+- Notlar: Git geçmişinde çalışan tao/wry sürümü yoktu (1de3790 boş, 11496b2 sadece CEF). wry 0.47.2 + tao 0.30 kaynak API'siyle uyumlu; tokio-tungstenite 0.20 ve reqwest json/gzip feature'ları gerekti (kaynak mantığı değiştirilmedi). MSVC toolchain kurulu ama `link.exe` yok: Visual Studio Build Tools + "Desktop development with C++" kurulmalı. Kullanıcı talebi gereği push yapılmadı; repo geçmişi hassas dosya içeriyor.
 
 ## [YYYY-MM-DD HH:MM] Örnek girdi (ilk gerçek girdiyle değiştir)
 - Durum: BAŞARILI

@@ -2,22 +2,29 @@
 name = "rapidbot-cef"
 version = "0.1.0"
 edition = "2021"
-description = "RapidBot CEF - PixelPlace.io automation with CEF"
+description = "RapidBot - PixelPlace.io automation with tao + wry"
 license = "GPL-3.0-only"
 
 [dependencies]
-cef = "151"
-cef-dll-sys = "151"
 anyhow = "1"
-log = "0.4"
+base64 = "0.23"
 env_logger = "0.11"
+futures-util = "0.3"
+hashbrown = "0.15"
+image = "0.25"
+log = "0.4"
+rand = "0.8"
+reqwest = { version = "0.12", features = ["json", "gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = "0.30"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.20", features = ["native-tls"] }
 toml = "0.8"
+wry = { version = "0.47", default-features = false, features = ["os-webview"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls"] }
-
-[build-dependencies]
-winres = { version = "0.1", optional = true }
+windows-sys = { version = "0.61", features = ["Win32_System_Threading"] }
 
 [profile.release]
 opt-level = 3

@@ -1,0 +1,24 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Paketleme / dağıtım çıktıları
+*.zip
+/installer/
+/installer_dist/
+/installer_package/
+*.exe
+
+# Yedekler ve geçiciler
+*.bak
+*.old
+*.tmp
+*~
+
+# Çalışma zamanı / kişisel veri
+config.local.toml
+bot-auth.json
+pps-diagnostic.log
+cef_cache/
+**/EBWebView/
+EBWebView/

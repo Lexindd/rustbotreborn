@@ -1,5 +1,0 @@
-2026/11/28-15:20:06.480 3204 Creating DB C:\Users\USER\Documents\pixelplacebotwithrust\backup_before_cef_migration\installer_package\rapidbot-rs.exe.WebView2\EBWebView\Default\Local Storage\leveldb since it was missing.
-2026/11/28-15:20:06.650 3204 Reusing MANIFEST C:\Users\USER\Documents\pixelplacebotwithrust\backup_before_cef_migration\installer_package\rapidbot-rs.exe.WebView2\EBWebView\Default\Local Storage\leveldb/MANIFEST-000001
-2026/11/28-22:02:43.361 3204 Level-0 table #5: started
-2026/11/28-22:02:43.404 3204 Level-0 table #5: 6197 bytes OK
-2026/11/28-22:02:43.406 3204 Delete type=0 #3
