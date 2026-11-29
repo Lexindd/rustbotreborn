@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 17:10] Faz 4 — çizim ve planlama (denendi, işe yaramadı)
+- Durum: BAŞARILI (doğru karar: geri alma)
+- Ne yapıldı: Golden parite testleri Faz 1'de hazırdı ve korundu. Renk eşleştirmede 5-bit LUT denendi; 20.000 örnekte 1.302 parite uyuşmazlığı çıktığı için `git checkout -- src/pixel/color.rs` ile geri alındı. Yavaş modların algoritmik nedenleri kod okunarak raporlandı; `modes.rs`'e dokunulmadı.
+- Değişen dosyalar: docs/BENCHMARKS.md, docs/DEVLOG.md (kod değişikliği yok — deneme geri alındı)
+- Derleme: OK. Test: 4/4 (main) + golden geçti.
+- Ölçüm: LUT denemesi parite testinde 1302/20000 uyuşmazlık → uygulanmadı. Planlama süreleri değişmedi (256×256 ROWS 0,082 ms).
+- Commit: (bu commit, yerel; push YOK)
+- Notlar: Rayon/paralel planlama ve HAMILTONIAN_SNAKE/DOODLE/HUMAN algoritma değişiklikleri golden hash'i koruyamayacağı için yapılmadı. Kural: "aynı kalmıyorsa dokunma ve raporla" uygulandı. Sonraki adım: Faz 5 telemetri.
+
 ## [2026-11-29 16:45] Faz 3 — koruma sıcak yolu
 - Durum: BAŞARILI
 - Ne yapıldı: PIXEL olayı bayt diliminde elle ayrıştırılıyor (`Core::parse_pixel_list_bytes`), serde fallback korundu. `on_pixels` listeye alacak şekilde ayrıldı; parite testi eklendi. Paket yazımı ve simcore hot path zaten 0 allocation.

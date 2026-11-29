@@ -255,6 +255,32 @@ LIFO p50 630 / p99 1411 µs → **en-yeni-önce (LIFO) daha iyi**. Gerçek botun
 onarım sırasını değiştirmek JS paritesini bozacağı için uygulanmadı; kullanıcı
 onayı bekleyen açık karar olarak kaydedildi.
 
+## Faz 4 — çizim ve planlama (parite korundu)
+
+Golden test `tests/golden.rs` 18 deterministik mod için plan uzunluğu + FNV hash
+sabitliyor; her değişiklikten önce yazıldı ve her adımda geçti.
+
+**Denendi ve geri alındı:** `pixel/color.rs`'te 5-bit/kanal LUT
+(`closest_color_id_lut`, 32³ ≈ 32K giriş) eklendi. 20.000 deterministik renk
+örneğinde tam `closest_color_id` ile **1.302 uyuşmazlık** çıktı (örn. LUT 1302,
+tam sonuç 0). Kural gereği kod `git checkout` ile geri alındı; görsel hattında
+LUT kullanılmıyor. DEVLOG'a "denendi, işe yaramadı" yazıldı. Rayon/paralel
+planlama ve `modes.rs` algoritma değişiklikleri de golden hash'i koruyamayacağı
+için uygulanmadı.
+
+Algoritmik yavaşlık nedenleri (kod okunarak):
+
+| Mod | Sebep | Ölçüm |
+|---|---|---|
+| HAMILTONIAN_SNAKE | backbite denemesi `nattempts = ceil(10·n·ln²(n+2))`; 64×64'te milyonlarca adım | >10 sn timeout (tüm boyutlar) |
+| DOODLE | `while u > 0` döngüsünde her adım yeniden sıralı `unvisited` araması + `near()` | 256'da 230 ms, 1024'de >10 sn |
+| HUMAN_DOODLE | DOODLE + ek yollar, en yüksek bellek | 1024'de 717 ms / 187 MB ayırma |
+| HUMAN | `human_paint` çok geçişli gezinti | 1024'de 678 ms |
+| CIRCLE_SPIRAL | `HashSet` + `angle += 1/radius` ile çok sayıda örnek/adım | 1024'de 650 ms, 39 allocation |
+
+Bu modlar **optimize edilmedi**; çıktı birebir aynı kalacağı garanti edilemediği
+için dokunulmadı. Açık sorun olarak bırakıldı.
+
 ## Notlar
 
 - Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler
