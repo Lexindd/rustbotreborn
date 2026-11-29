@@ -7,6 +7,7 @@ mod bot;
 mod config;
 mod net;
 mod pixel;
+mod telemetry;
 
 use config::Config;
 

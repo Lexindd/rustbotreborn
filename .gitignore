@@ -22,3 +22,5 @@ pps-diagnostic.log
 cef_cache/
 **/EBWebView/
 EBWebView/
+
+telemetry-*.csv

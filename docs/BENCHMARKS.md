@@ -281,6 +281,26 @@ Algoritmik yavaşlık nedenleri (kod okunarak):
 Bu modlar **optimize edilmedi**; çıktı birebir aynı kalacağı garanti edilemediği
 için dokunulmadı. Açık sorun olarak bırakıldı.
 
+## Faz 5 — telemetri
+
+`src/telemetry/mod.rs`: olay CSV'si (`telemetry-events.csv`) ve rakip CSV'si
+(`telemetry-opponent.csv`) ayrı thread'lere kanalla yazılır. `config.toml` ->
+`[telemetry] enabled=false, opponent_enabled=false` (varsayılan kapalı), `.gitignore`
+kapsamında. Sıcak yolda kilit veya bloklayan kanal yok: `std::sync::mpsc`
+unbounded `send` kullanılır (alıcı beklenmez). Kapalıyken maliyet tek `Option`
+kontrolü.
+
+| Metrik | Önce | Sonra |
+|---|---:|---:|
+| quickbench p50 / p99 (µs) | 0,100 / 0,200 | 0,100 / 0,200 |
+| Planlama (ms) | 0,082 | 0,082 |
+| Hot path allocation | 0 | 0 |
+
+Açık kalan: oyuncu ID'sine göre tahmini pps, rakibin bizim onarımımıza tekrar
+saldırma süresi ve saldırı deseni sınıflandırması (satır satır / rastgele / en
+yakın) henüz CSV'ye yazılmıyor; mevcut soket akışında bu alanlar doğrudan
+mevcut olmadığı için parite bozmadan eklenmesi ayrı karar gerektirir.
+
 ## Notlar
 
 - Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler

@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 17:30] Faz 5 — telemetri
+- Durum: BAŞARILI
+- Ne yapıldı: `src/telemetry/mod.rs` eklendi; olay ve rakip CSV'leri ayrı thread'e kanalla yazılıyor, config ile varsayılan kapalı. `Core` içine non-blocking telemetri hook'u, PIXEL olayına rakip-piksel kaydı eklendi. `.gitignore` telemetry CSV'lerini kapsıyor.
+- Değişen dosyalar: src/telemetry/mod.rs (yeni), src/main.rs, src/config/mod.rs, config.toml, src/bot/mod.rs, .gitignore, docs/BENCHMARKS.md, docs/DEVLOG.md
+- Derleme: OK. Test: golden dahil geçti. quickbench QUICKBENCH_OK (p50/p99 0,1/0,2 µs, allocation 0).
+- Ölçüm: telemetri kapalıyken ölçümlerde değişiklik yok.
+- Commit: (bu commit, yerel; push YOK)
+- Notlar: `std::sync::mpsc` unbounded kanal `try_send` sunmadığı için `send` kullanıldı; unbounded olduğundan alıcı beklenmez, sıcak yol bloklamaz. Yeni clippy uyarısı (derivable Default) düzeltildi. Oyuncu bazlı pps ve saldırı deseni sınıflandırması açık kaldı. Sonraki adım: Faz 6 bug hunting.
+
 ## [2026-11-29 17:10] Faz 4 — çizim ve planlama (denendi, işe yaramadı)
 - Durum: BAŞARILI (doğru karar: geri alma)
 - Ne yapıldı: Golden parite testleri Faz 1'de hazırdı ve korundu. Renk eşleştirmede 5-bit LUT denendi; 20.000 örnekte 1.302 parite uyuşmazlığı çıktığı için `git checkout -- src/pixel/color.rs` ile geri alındı. Yavaş modların algoritmik nedenleri kod okunarak raporlandı; `modes.rs`'e dokunulmadı.

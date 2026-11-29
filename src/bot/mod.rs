@@ -216,6 +216,8 @@ pub struct Core {
     /// bot gorevini ASLA engellemez (Windows Defender anlik taramalari
     /// periyodik 10-30ms duraklamalarin kaynagiydi).
     diag_tx: Option<std::sync::mpsc::Sender<String>>,
+    /// CSV telemetrisi (varsayılan kapalı; sıcak yolda try_send).
+    telemetry: Option<crate::telemetry::Telemetry>,
     /// CYCLE cache: ayni cizim payload'i tekrar geldiginde decode+compose
     /// atlanir -> dongu yeniden baslamasi milisaniyeler surer.
     last_draw: Option<DrawCache>,
@@ -268,6 +270,10 @@ impl Core {
         evt: UnboundedSender<BotEvent>,
         diag_tx: Option<std::sync::mpsc::Sender<String>>,
     ) -> Self {
+        let telemetry = crate::telemetry::Telemetry::new(
+            cfg.telemetry.enabled,
+            cfg.telemetry.opponent_enabled,
+        );
         Self {
             protect_armed: true,
             queue: PixelQueue::new(cfg.queue.clone()),
@@ -317,6 +323,7 @@ confirm_times: VecDeque::with_capacity(256),
             in_flight: None,
             pending_requeue: Vec::with_capacity(256),
             diag_tx,
+            telemetry,
             last_draw: None,
             defense_hold_draws: false,
             defense_slot_counter: 0,
@@ -1770,6 +1777,17 @@ self.pixel_time.retain(|_, v| !v.is_empty());
     }
 
     fn on_pixels_list(&mut self, pixels: Vec<[i32; 3]>) {
+        // Telemetri: non-blocking try_send; kapalıyken maliyet tek Option kontrolü.
+        if let Some(t) = &self.telemetry {
+            t.event("pixel", 0, self.stats.ack_pps, self.queue.len());
+            for p in &pixels {
+                if let Some(expected) = self.cached_expected_color(p[0], p[1]) {
+                    if expected != p[2] {
+                        t.opponent(p[0], p[1], p[2] as u8, "opponent_pixel");
+                    }
+                }
+            }
+        }
         // Canvas live update (SKIP-AHEAD FIX: always process).
         self.canvas.load_pixels(&pixels);
 

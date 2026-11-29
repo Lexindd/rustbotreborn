@@ -343,6 +343,15 @@ impl Default for ImageConfig {
     }
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TelemetryConfig {
+    /// Olay CSV'si (ayrı thread, sıcak yolu bloklamaz). Varsayılan kapalı.
+    pub enabled: bool,
+    /// Rakip piksel akışından çıkarılan telemetri CSV'si. Varsayılan kapalı.
+    pub opponent_enabled: bool,
+}
+
 /// Top-level application configuration (config.toml).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -363,6 +372,8 @@ pub struct Config {
     pub load_preset_protect: LoadPreset,
     /// Diagnostics log written next to the executable (electron.js ADIM 138).
     pub diagnostic_log: bool,
+    /// CSV telemetrisi (varsayılan kapalı).
+    pub telemetry: TelemetryConfig,
 }
 
 impl Default for Config {
@@ -380,6 +391,7 @@ impl Default for Config {
             load_preset_draw: LoadPreset::fast(),
             load_preset_protect: LoadPreset::protect(),
             diagnostic_log: true,
+            telemetry: TelemetryConfig::default(),
         }
     }
 }

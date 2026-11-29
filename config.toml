@@ -126,3 +126,7 @@ increases = [
 reset = 500.0
 zero_after = 100.0
 fail_safe = 200.0
+
+[telemetry]
+enabled = false
+opponent_enabled = false
