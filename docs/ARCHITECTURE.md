@@ -31,6 +31,7 @@ src/pixel/color.rs    palet / renk yardımcıları
 src/pixel/image.rs    base64 decoding, resize, efekt/filtre hattı
 src/pixel/modes.rs    21 taban mod ve 14 mod config'i
 src/pixel/regions.rs  gömülü mapdata.bin (varint RLE), yasaklı bölge bilgisi
+src/bin/bench.rs      ağsız planlama benchmark'ı + stage profili (bot mantığına dokunmaz)
 assets/logo.png       overlay'de gösterilen logo (include_bytes!)
 assets/mapdata.bin    bölge haritası (include_bytes!)
 ```
@@ -39,6 +40,24 @@ Veri akışı: `overlay.js` → IPC (`UiCommand`) → `Core` → WebSocket/HTTP 
 olaylar (`BotEvent`) → `window.__ppEvent` → overlay. Bot kodu ayrı bir
 thread'de kendi current-thread tokio runtime'ı ile çalışır; UI thread'i yalnızca
 tao olay döngüsünü sürer.
+
+### Çizim stratejisi (koddan tespit)
+
+Mevcut akış **`docs/PERFORMANCE.md`'deki B) ön hesaplama (precompute-then-draw)**
+stratejisidir; "anlık hesaplama" (A) değildir:
+
+- `src/bot/mod.rs` `cmd_draw`: görsel decode + `BaseMode::generate` + `ModeConfig::apply`
+  zinciri (`pixel::modes::compose`) **tek seferde** çalıştırılır.
+- Üretilen `coords` ve `PixelSet`, `DrawCache`/`last_draw` içinde `Arc` ile
+  saklanır; aynı payload tekrar gelirse yeniden hesaplanmaz.
+- Koordinat listesi tek geçişte `PixelData`'ya dönüştürülüp kuyruğa girer;
+  gönderim anında konum/renk hesabı yapılmaz, pacer hazır kuyruktan gönderir.
+- `draw_finished` sonrası cycle yeniden başladığında da önbellekteki aynı
+  `coords` kullanılır.
+
+Dolayısıyla performans darboğazı gönderim döngüsü değil, **planlama/ön hesaplama
+maliyeti ve bellek ayırma** tarafındadır (ölçüm altyapısı: `src/bin/bench.rs`,
+sonuçlar: `docs/BENCHMARKS.md`).
 
 ## Derleme / çalıştırma
 

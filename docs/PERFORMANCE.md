@@ -1,76 +1,90 @@
 # PERFORMANCE.md
 
-Projenin ana amacı: **minimum gecikme, maksimum çizim verimi.**
+Hedef: **rakiplere karşı üstünlük.** Bunun iki ayağı var: (1) pps limitinin her zaman tam kullanımı, (2) koruma tepkisinin minimum gecikmesi.
 
-## Hedefler
+## Bütçe gerçeği
 
-- Piksel başına gecikmeyi minimuma indirmek.
-- Çizim sırasında CPU'nun "hesapla-bekle-hesapla" döngüsünde boşa zaman harcamaması.
-- Ağ tarafında boşta kalma süresini (idle) sıfıra yakın tutmak: gönderilecek bir sonraki pikselin her zaman hazır olması.
-- Aynı görseli daha az mesajla/daha kısa sürede basmak.
+85 pps = piksel başına ~11,7 ms. Bir hamleyi hesaplamak mikrosaniyeler sürer. Yani pps kaybının ve tepki gecikmesinin asıl sebepleri **zamanlayıcı hassasiyeti, boş kalan slotlar ve ağ jitter'ıdır**, yavaş hesaplama nadiren olur. Öncelik sırası bu yüzden önemlidir: önce pacing, sonra israf, sonra mikro-optimizasyon.
 
-## Çizim stratejileri
+## Değişmez hedefler
+
+- Gerçekleşen pps, hedefin (85, uygunsa 87) altına düşmesin. Utilization (gerçekleşen/hedef) ölçülür ve %99'un üzerinde tutulur.
+- Limit asla aşılmaz. Aşılırsa 5 dakikalık ceza gelir.
+- Onarım, çizimden önceliklidir. Tek bütçe paylaşılır.
+- Olay→gönderim gecikmesi (rakip piksel olayı → düzeltme paketi yazıldı) minimum.
+
+## 1. Pps'i sabit tutma (en yüksek öncelik)
+
+- **Windows timer çözünürlüğü.** `sleep` varsayılan ~15,6 ms adımlarla çalışır, 11,7 ms'lik aralık bu yüzden ya ~64 pps'e düşer ya dalgalanır. Çözüm: `timeBeginPeriod(1)`, yüksek çözünürlüklü waitable timer (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`) veya **hibrit bekleme**: aralığın büyük kısmında uyu, son ~1 ms busy-spin. `tokio::time::sleep` pacer için yetersiz olabilir, ölç.
+- **Mutlak deadline ile zamanlama.** "Gönder, sonra aralık kadar uyu" yerine `next += interval`. Geç kalınan slotu telafi et ama telafi burst'ünü sınırla (küçük burst limiti), aksi halde limiti aşarsın.
+- **Pacer ayrı OS thread'inde**, yüksek öncelikte (`SetThreadPriority`). Async runtime'ı bloklayan iş pacer'a girmez.
+- **`TCP_NODELAY` açık.** Nagle paketleri geciktirir. `tokio-tungstenite` kullanılırken soketin nodelay ayarı doğrulanır.
+- **Work-conserving pacer.** Pacer'ın önünde her zaman gönderilecek bir piksel hazır olmalı. Boş slot = kayıp pps.
+- **Adaptif hedef.** `target_pps` 85 ile başla, `max_pps` 87. Rate limit sinyali gelmeden belirli süre geçerse yavaşça yukarı dene, sinyal gelince hemen düş ve logla. Gerçekleşen pps'i sadece gönderimden değil, **sunucunun piksel kabul yankılarından** ölç.
+- **Zamanlama kayması testi.** Dakikalarca çalışan testte pps'in zamanla düşmediğini doğrula.
+
+## 2. Çizim ve hesaplama stratejileri
 
 ### A) Anlık hesaplama (interleaved)
-Her pikselde: konumu hesapla → pikseli gönder → tekrar hesapla → gönder.
-
-- Artı: basit, bellek az kullanır, ortada plan değişirse esnek.
-- Eksi: hesaplama süresi her piksele eklenir, gönderim arasında boşluk oluşur. **Varsayılan olarak hedeflenen yöntem değildir.**
+Her pikselde hesapla → gönder → tekrar hesapla. Hesaplama süresi her piksele eklenir, slotlar arasında boşluk riski. **Hedeflenen yöntem değildir.**
 
 ### B) Ön hesaplama (precompute-then-draw)
-Önce tüm çizim planı hesaplanır (sıra, renk, konum), sonra hazır listeden art arda gönderilir.
+Önce tüm çizim planı hesaplanır, sonra hazır listeden art arda gönderilir. Hesaplama gönderimden ayrılır. **Çizim için varsayılan yöntem.**
 
-- Artı: gönderim sırasında hesaplama yok, gecikme minimum, tahmin edilebilir performans.
-- Eksi: başlangıçta hesaplama süresi ve bellek maliyeti. Tuval çizim sırasında değişirse plan eskiyebilir.
-- Hedef: bu yöntem **varsayılan** olsun, başlangıç maliyeti ölçülsün.
+### C) Hibrit pipeline
+Bir thread planı üretirken diğeri hazır parçaları gönderir (üretici-tüketici, kanal). Plan değişirse (rakip/tuval değişimi) güncellenebilir kalır.
 
-### C) Hibrit / pipeline
-Bir iş parçacığı planı üretirken diğeri hazır parçaları gönderir (üretici-tüketici). Hesaplama ve gönderim üst üste biner.
+### D) Geç bağlama (late binding), asıl kazandıran
+- **Derin kuyruk doldurma.** 50 pikseli önceden sıraya dizersen onarım arkada bekler.
+- **Doğrusu:** Pacer her slotta *o anda* karar verir: önce onarım kuyruğuna bak, boşsa çizim planından sıradaki pikseli al.
+- **Önceden seç, ateşlerken doğrula.** Beklerken sıradaki çizim adayını hazırda tut. Gönderim anında tek bir "hâlâ geçerli mi" karşılaştırması yap. Bu, "bir piksel konulunca sonraki hesaplama minimuma insin" hedefidir.
 
-- Çoğu durumda en iyi gecikme/bellek dengesi. Kanal (channel) tabanlı yapı düşünülmeli.
+## 3. Hesaplama teknikleri
 
-### Ek stratejiler (değerlendirilecek)
-- **Çizim sırası optimizasyonu:** Aynı renkleri grupla (renk değiştirme maliyeti varsa), komşu pikselleri yakın sırada gönder.
-- **Diff tabanlı çizim:** Tuvalde zaten doğru renkte olan pikselleri atla, sadece farkı çiz.
-- **Önceliklendirme:** Önemli/dikkat çeken bölgeleri önce çiz, ya da tersi, kullanıcı tercihine göre.
-- **Toplu gönderim (batching):** Site protokolü izin veriyorsa mesajları birleştir.
-- **Yeniden kullanım:** Tekrarlı bellek ayırmalardan (allocation) kaçın, buffer'ları baştan ayır.
+- **Düz dizi, hash yok.** Tuval ve hedef `Vec<u8>`, `idx = y*w+x`. Korunan alan bitset. Rakip piksel kontrolü: tek dizi erişimi + karşılaştırma. Hash zorunluysa hızlı hasher (FxHash/ahash).
+- **Onarım kuyruğu:** önceden ayrılmış halka tampon (ring buffer), kilitsiz SPSC. Sıcak yolda `Mutex` yok.
+- **Paketleri önceden serileştir.** Mesaj formatı sabitse hazır bayt şablonu tut, gönderimde sadece koordinat/renk alanlarını yaz. Buffer'ları yeniden kullan.
+- **Elle ayrıştırma.** Soketten gelen piksel olayını tam `serde_json` deserialize yerine bayt dilimi üzerinde doğrudan sayıları okuyarak işle (zero-copy). Yoğun olay akışında fark eder.
+- **Diff ile israfı sıfırla.** Zaten doğru renkte olan piksele bütçe harcama. Planlamada tuval ile hedefi karşılaştır, sadece farkı çiz.
+- **Renk eşleştirme için LUT.** `pixel/image.rs`'te her piksel için palette en yakın rengi aramak yerine önceden hesaplanmış tablo (örn. 5 bit/kanal).
+- **Planlamayı paralelleştir** (`rayon`). Sadece başlangıç hesaplamasında, sıcak yolda değil.
+- **Ön tahsis:** `Vec::with_capacity`, sıcak yolda `clone()` ve allocation yok. `dhat` ile allocation sayısı ölçülür.
+- **Hot path'te log yok.** Olay CSV'si ve loglar ayrı thread'e kanalla gider.
+- **Hızlı saat:** `Instant` yeterli, sıcak yolda ağır syscall yok.
+- **Onarım önceliklendirme stratejisi:** Aynı anda birden fazla piksel bozulursa sıra nasıl seçilir (en eski saldırı, en değerli bölge, saldıran hızı)? Bunu benchmark'ta karşılaştırılabilir hale getir.
 
-## Rust'ta performans kuralları
+## 4. Derleyici ve profil
 
-- Sıcak yolda (hot path) `clone()`, `String` oluşturma, `Vec` yeniden ayırma yok.
-- `Vec::with_capacity` ile önceden yer ayır.
-- Gerekmedikçe `Mutex` kilitleri sıcak yolda tutulmaz. Kanal veya lock-free yapıları değerlendir.
-- Ağ I/O'su asenkron, hesaplama senkron ve ayrı thread'de olmalı. Hesaplama async runtime'ı bloklamasın.
-- Release profili `Cargo.toml`'da optimize edilmiş olsun:
-  ```toml
-  [profile.release]
-  opt-level = 3
-  lto = "fat"
-  codegen-units = 1
-  panic = "abort"
-  ```
-  (Eklemeden önce kullanıcıya sor, `panic = "abort"` davranışı değiştirir.)
-- `cargo flamegraph` veya benzeri ile profil çıkar, tahminle optimize etme.
+```toml
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+```
 
-## Ölçüm zorunluluğu
+`panic = "abort"` davranışı değiştirir, eklemeden önce kullanıcıya sor. `RUSTFLAGS="-C target-cpu=native"` kendi makinede hız kazandırır ama exe eski işlemcilerde çalışmayabilir, başkasına dağıtılacaksa kullanma. Profil için `cargo flamegraph`, allocation için `dhat`, mikro benchmark için `criterion`.
+
+## 5. Ölçüm zorunluluğu
 
 Performansı etkileyen **her** değişiklikte:
 
-1. Değişiklikten **önce** ölçüm al.
-2. Değişiklikten **sonra** aynı koşullarda ölç.
-3. Sonucu `docs/DEVLOG.md`'ye yaz.
+1. Önce ölçüm al, sonra değiştir, aynı koşullarda tekrar ölç.
+2. Sonucu `docs/BENCHMARKS.md` ve `docs/DEVLOG.md`'ye yaz.
 
-Ölçülecek metrikler:
-- Toplam çizim süresi (belirli bir test görseli için)
-- Piksel başına ortalama gecikme
-- Planlama (ön hesaplama) süresi
-- Bellek kullanımı
-- Gönderimler arası boşluk (idle süresi)
+Metrikler:
+- **Olay→gönderim gecikmesi** (p50/p99): rakip piksel olayı geldi → düzeltme paketi yazıldı.
+- **Gerçekleşen pps ve utilization** (hedefe oranı), uzun koşuda kayma.
+- **Saldırı sonrası tam restore süresi.**
+- **Onarım başarı oranı.**
+- Planlama (ön hesaplama) süresi, bellek, allocation sayısı.
 
-Ölçüm yapılmadan "daha hızlı" iddiası kabul edilmez. Hız düşüren değişiklik, açık bir nedeni yoksa geri alınır.
+Testler **sahte tuval + sahte saldırgan** simülasyonuyla yapılır (belirli hızda rastgele pikselleri bozan mock). Böylece sonuçlar tekrarlanabilir, her commit'te karşılaştırılabilir olur.
+
+Ölçüm yapılmadan "daha hızlı" iddiası kabul edilmez. Hız veya pps düşüren değişiklik, açık bir gerekçesi yoksa geri alınır.
 
 ## Sınırlar
 
-- Sitenin kuralları ve sunucunun kabul ettiği hız/protokol sınırları içinde kal.
+- pps limitini aşma. Rate limit cezası bütün kazanımı siler.
 - Hız uğruna doğruluktan ödün verme: yanlış piksel basan hızlı bot, yavaş ve doğru olandan kötüdür.
+- Sitenin kurallarına uy.

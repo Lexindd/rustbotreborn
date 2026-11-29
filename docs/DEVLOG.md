@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 15:10] Ölçüm altyapısı (baseline) kuruldu
+- Durum: BAŞARILI
+- Ne yapıldı: Ağ kullanmayan ayrı benchmark binary'si (`src/bin/bench.rs`) kuruldu; 21 mod × 3 görsel boyutu için planlama süresi, üretim hızı, bellek ve allocation ölçüldü. Her test ayrı süreçte ve 10 sn üst sınırla çalışıyor; ilerleme satırları basılıyor. Flamegraph/perf/backtrace bu toolchain'de kullanılamadığı için stage bazlı sıcak yol profili alındı. Ön hesaplama stratejisi ARCHITECTURE.md'ye, tüm sonuçlar BENCHMARKS.md'ye yazıldı. Bot mantığı değiştirilmedi.
+- Değişen dosyalar: src/bin/bench.rs (yeni), docs/BENCHMARKS.md (yeni), docs/ARCHITECTURE.md, docs/DEVLOG.md, AGENTS.md (dosya haritası; kullanıcı güncellemesi de dahil)
+- Derleme: OK (`cargo build --release`). Test: 3/3 geçti. `cargo clippy --release --bin bench`: 0 uyarı (ana binary'de 22 eski uyarı var, dokunulmadı).
+- Ölçüm: adım doğrulaması 64×64=0,08 sn, 256×256=0,03 sn, 1024×1024=0,04 sn (tek mod). Tüm modlar: 64=10,55 sn, 256=11,9 sn, 1024=26,65 sn. En yavaş: HAMILTONIAN_SNAKE (>10 sn timeout, tüm boyutlar), DOODLE (256'da 230 ms, 1024'de timeout), HUMAN_DOODLE (1024'de 717 ms/187 MB), HUMAN (678 ms), CIRCLE_SPIRAL (650 ms).
+- Commit: yok (kullanıcı sonucu onaylamadı; push da yapılmadı)
+- Notlar: İlk benchmark çalıştırması 19 dakikadan uzun sürdü çünkü HAMILTONIAN_SNAKE'in backbite deneme sayısı `10·n·ln²(n)` ve üst sınır yoktu; süreç bazlı 10 sn timeout ile çözüldü. Backtrace örnekleme Windows+GNU'da kullanıcı frame'lerini çözemedi (2/20/100 ms denendi); stage zamanlamasına geçildi. Ölçülen çocuk süreçte ağ/tokio/kanal/Mutex/sleep/pacer yok; ebeveynin 10 ms uyku aralığı ölçülen `Instant` dışında. Kullanıcı optimizasyona geçilmemesini istedi; sadece baseline raporlandı.
+
 ## [2026-11-29 14:35] CEF iskeleti kaldırılıp tao/wry derleme düzeni kuruldu, repo sadeleştirildi
 - Durum: BAŞARILI
 - Ne yapıldı: CEF bağımlılıkları ve yarım kalan main.rs/build.rs kaldırıldı; kaynak kodun gerektirdiği tao/wry/tokio vb. bağımlılıklar sürüm uyumluluğuyla eklendi. 4 zip, installer_dist/, installer_package/, kurulum scriptleri, assets/assets/ yedeği silindi. config.toml Config::default() çıktısından yeniden üretildi. .gitignore, docs/ARCHITECTURE.md eklendi; README UTF-8 yeniden yazıldı; eski log docs/CHANGELOG-eski.md'ye taşındı.

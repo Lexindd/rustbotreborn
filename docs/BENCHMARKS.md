@@ -1,0 +1,192 @@
+# BENCHMARKS.md — Planlama baseline
+
+## Koşullar
+
+| Alan | Değer |
+|---|---|
+| Tarih | 2026-11-29 |
+| Commit (ölçüm anındaki HEAD) | `a246be0` + commit edilmemiş çalışma ağacı (`src/bin/bench.rs`, dokümanlar) |
+| OS | Windows 10 Pro 10.0.19045 |
+| CPU | Intel Core i5-7400 @ 3.00 GHz (4 çekirdek / 4 thread) |
+| RAM | 16 GB |
+| Toolchain | rustc/cargo 1.97.1 (GNU, `x86_64-pc-windows-gnu`) |
+| Profil | `--release` (opt-level 3, LTO, codegen-units 1, strip, panic=abort) |
+
+## Yöntem
+
+- Ağ yok, gerçek siteye bağlantı yok, WebView yok, pacer/zamanlayıcı yok.
+- Ayrı binary: `src/bin/bench.rs` → `target/release/bench.exe`.
+- Test görseli: deterministik sentetik palet deseni, `renk = (x*7 + y*13) mod 32`,
+  tüm pikseller opak (sıralama işi maksimum). Boyutlar: 64×64, 256×256, 1024×1024.
+- Ölçülen çağrı: `pixel::modes::compose(base, &[], &PixelSet)` — yani botun
+  `cmd_draw` içinde kullandığı planlama/sıralama zincirinin ta kendisi.
+- Süre: N tekrarın medyanı (64 → 10, 256 → 3, 1024 → 1). Her tekrarda
+  `Vec<Coord>` uzunluğu `black_box` ile tüketilir.
+- Allocation/bellek: özel global allocator ile ayrı bir tek çağrıda sayılır.
+  `Canlı bayt`, `coords` serisi hâlâ ayakta iken okunur.
+- Her test ayrı süreçte çalışır; **10 saniye** üst sınır aşılırsa süreç öldürülür
+  ve `TIMEOUT` yazılır. Bu, önceki 19 dakikalık donmanın önlenmesidir.
+- `Piksel/s` sütunu **planlama çıktısı** oranıdır (koordinat/saniye); sitenin
+  ~85 pps gönderim limitiyle ilgisi yoktur.
+
+Komutlar:
+
+```
+cargo build --release --bin bench
+target\release\bench.exe run 64 ROWS      # tek test
+target\release\bench.exe run 64           # 64x64, 21 mod
+target\release\bench.exe run 256
+target\release\bench.exe run 1024
+target\release\bench.exe stages           # stage profili
+```
+
+Adım doğrulaması (tek mod): 64×64 → 0,08 sn, 256×256 → 0,03 sn,
+1024×1024 → 0,04 sn toplam süreç süresi.
+
+## Sonuçlar — 21 mod × 3 boyut
+
+### 64×64
+
+| Mod | Medyan (ms) | Piksel/s | Allocation | Ayrılan bayt | Canlı bayt |
+|---|---:|---:|---:|---:|---:|
+| ROWS | 0.005 | 871489362 | 1 | 32768 | 32768 |
+| COLUMNS | 0.005 | 835918367 | 1 | 32768 | 32768 |
+| DIAGONAL_TL | 0.011 | 356173913 | 11 | 65504 | 32768 |
+| DIAGONAL_TR | 0.028 | 145248227 | 11 | 65504 | 32768 |
+| RANDOM | 0.050 | 82084168 | 1 | 32768 | 32768 |
+| SQUARE_SPIRAL | 0.013 | 322519685 | 11 | 65504 | 32768 |
+| CIRCLE_SPIRAL | 2.321 | 1764757 | 23 | 344156 | 32768 |
+| SQUARE_RINGS | 0.008 | 505679012 | 12 | 131040 | 65536 |
+| HILBERT | 0.158 | 25874925 | 11 | 65504 | 32768 |
+| HAMILTONIAN_SNAKE | **TIMEOUT >10 sn** | - | - | - | - |
+| HUMAN | 2.435 | 1682136 | 4 | 114688 | 32768 |
+| FIBONACCI | 0.787 | 5201270 | 3 | 229376 | 32768 |
+| SPARSE_GRID | 0.133 | 30866616 | 24 | 201564 | 32768 |
+| DOODLE | 11.638 | 351941 | 12 | 69600 | 32768 |
+| HUMAN_DOODLE | 1.958 | 2092144 | 6 | 390392 | 111864 |
+| MANDELBROT | 0.395 | 10366996 | 3 | 131072 | 32768 |
+| SIERPINSKI_TRIANGLE | 0.207 | 19816159 | 3 | 131072 | 32768 |
+| KALEIDOSCOPE | 0.613 | 6682983 | 3 | 229376 | 32768 |
+| MULTIRAY | 1.055 | 3880993 | 3 | 229376 | 32768 |
+| STRAIGHT_RAYS | 0.073 | 55727891 | 48 | 83656 | 32768 |
+| GG_TEXT | 0.004 | 999024390 | 10 | 32736 | 16384 |
+
+Toplam çalışma süresi: 10,55 sn (1 timeout nedeniyle).
+
+### 256×256
+
+| Mod | Medyan (ms) | Piksel/s | Allocation | Ayrılan bayt | Canlı bayt |
+|---|---:|---:|---:|---:|---:|
+| ROWS | 0.080 | 822283563 | 1 | 524288 | 524288 |
+| COLUMNS | 0.081 | 814111801 | 1 | 524288 | 524288 |
+| DIAGONAL_TL | 0.455 | 143940259 | 15 | 1048544 | 524288 |
+| DIAGONAL_TR | 0.166 | 394557495 | 15 | 1048544 | 524288 |
+| RANDOM | 0.832 | 78740839 | 1 | 524288 | 524288 |
+| SQUARE_SPIRAL | 0.179 | 365103064 | 15 | 1048544 | 524288 |
+| CIRCLE_SPIRAL | 37.285 | 1757695 | 31 | 5505180 | 524288 |
+| SQUARE_RINGS | 0.224 | 293225951 | 16 | 2097120 | 1048576 |
+| HILBERT | 2.597 | 25239159 | 15 | 1048544 | 524288 |
+| HAMILTONIAN_SNAKE | **TIMEOUT >10 sn** | - | - | - | - |
+| HUMAN | 30.492 | 2149271 | 4 | 1835008 | 524288 |
+| FIBONACCI | 13.876 | 4722907 | 3 | 3670016 | 524288 |
+| SPARSE_GRID | 2.160 | 30344955 | 30 | 3019872 | 524288 |
+| DOODLE | 230.736 | 284030 | 16 | 1114080 | 524288 |
+| HUMAN_DOODLE | 30.693 | 2135231 | 7 | 10991680 | 2340928 |
+| MANDELBROT | 5.994 | 10933053 | 3 | 2097152 | 524288 |
+| SIERPINSKI_TRIANGLE | 2.985 | 21958787 | 3 | 2097152 | 524288 |
+| KALEIDOSCOPE | 12.625 | 5191011 | 3 | 3670016 | 524288 |
+| MULTIRAY | 16.587 | 3951070 | 3 | 3670016 | 524288 |
+| STRAIGHT_RAYS | 0.470 | 139319728 | 66 | 1171144 | 524288 |
+| GG_TEXT | 0.137 | 478364964 | 14 | 524256 | 262144 |
+
+Toplam çalışma süresi: 11,9 sn.
+
+### 1024×1024
+
+| Mod | Medyan (ms) | Piksel/s | Allocation | Ayrılan bayt | Canlı bayt |
+|---|---:|---:|---:|---:|---:|
+| ROWS | 2.307 | 454499588 | 1 | 8388608 | 8388608 |
+| COLUMNS | 2.471 | 424335721 | 1 | 8388608 | 8388608 |
+| DIAGONAL_TL | 5.803 | 180701730 | 19 | 16777184 | 8388608 |
+| DIAGONAL_TR | 5.688 | 184335841 | 19 | 16777184 | 8388608 |
+| RANDOM | 21.457 | 48868714 | 1 | 8388608 | 8388608 |
+| SQUARE_SPIRAL | 5.882 | 178277709 | 19 | 16777184 | 8388608 |
+| CIRCLE_SPIRAL | 649.699 | 1613941 | 39 | 88080604 | 8388608 |
+| SQUARE_RINGS | 7.199 | 145657809 | 20 | 33554400 | 16777216 |
+| HILBERT | 52.462 | 19987534 | 19 | 16777184 | 8388608 |
+| HAMILTONIAN_SNAKE | **TIMEOUT >10 sn** | - | - | - | - |
+| HUMAN | 678.343 | 1545790 | 4 | 29360128 | 8388608 |
+| FIBONACCI | 252.344 | 4155340 | 3 | 46137344 | 8388608 |
+| SPARSE_GRID | 39.887 | 26288534 | 36 | 43127208 | 8388608 |
+| DOODLE | **TIMEOUT >10 sn** | - | - | - | - |
+| HUMAN_DOODLE | 717.294 | 1461850 | 7 | 187286336 | 48874304 |
+| MANDELBROT | 100.007 | 10484995 | 3 | 28971512 | 8388608 |
+| SIERPINSKI_TRIANGLE | 41.262 | 25412878 | 3 | 28971512 | 8388608 |
+| KALEIDOSCOPE | 225.889 | 4641997 | 3 | 46137344 | 8388608 |
+| MULTIRAY | 293.980 | 3566830 | 3 | 46137344 | 8388608 |
+| STRAIGHT_RAYS | 5.675 | 184787382 | 84 | 18054856 | 8388608 |
+| GG_TEXT | 2.837 | 369581277 | 18 | 8388576 | 4194304 |
+
+Toplam çalışma süresi: 26,65 sn.
+
+## Sıcak yol profili
+
+`cargo flamegraph`/`perf`/`cargo-instruments` bu ortamda kurulu değil. Backtrace
+örnekleme denendi (2/20/100 ms aralık, sembollerle derleme); Windows + GNU
+toolchain'de kullanıcı frame'leri çözülemedi (örnekler ya `backtrace::create`
+içinde kaldı ya da `<unknown>` oldu). Bu nedenle **stage bazlı zamanlama**
+(`bench.exe stages`, 256×256 tek geçiş) kullanıldı — flamegraph'ın aşama düzeyi
+karşılığı:
+
+| # | Aşama | Süre (ms) |
+|---:|---|---:|
+| 1 | `base.generate(DOODLE)` | 244.014 |
+| 2 | `base.generate(CIRCLE_SPIRAL)` | 38.542 |
+| 3 | `base.generate(HUMAN_DOODLE)` | 32.831 |
+| 4 | `base.generate(HUMAN)` | 32.200 |
+| 5 | `base.generate(MULTIRAY)` | 17.205 |
+| 6 | `base.generate(FIBONACCI)` | 14.246 |
+| 7 | `base.generate(KALEIDOSCOPE)` | 13.695 |
+| 8 | `base.generate(MANDELBROT)` | 6.537 |
+| 9 | `config.apply(ANGLE_CW)` | 6.134 |
+| 10 | `config.apply(ANGLE_CCW)` | 5.092 |
+
+**En yavaş 5 nokta (optimize edilmedi, sadece rapor):**
+
+1. `HAMILTONIAN_SNAKE` — 64×64'te bile >10 sn. `nattempts ≈ 10·n·ln²(n)`
+   backbite denemesi; en büyük patoloji.
+2. `DOODLE` — 256×256'da 230 ms, 1024×1024'de >10 sn; stage profilde 244 ms.
+3. `HUMAN_DOODLE` — 1024×1024'de 717 ms ve **187 MB** toplam ayırma
+   (tüm modlar içinde en yüksek).
+4. `HUMAN` — 1024×1024'de 678 ms.
+5. `CIRCLE_SPIRAL` — 1024×1024'de 650 ms, 256×256'da 37 ms; allocation sayısı
+   görece yüksek (39).
+
+Ek bulgu: `STRAIGHT_RAYS` 1024×1024'de **84 allocation** ile en çok ayırma
+yapan mod (toplam 18 MB); `SPARSE_GRID` 36 allocation. Basit `ROWS`/`COLUMNS`
+ise tek allocation ve 8 MB ile en verimli.
+
+## Ağ / bloklama denetimi
+
+Ölçülen çocuk süreç yolu (`single` → `modes::compose`):
+
+- `reqwest`, `tokio`, `futures-util`, socket, kanal (`mpsc`), `Mutex`, `sleep`
+  içermez.
+- `modes.rs` yalnızca `rand::thread_rng()` (thread-local, kilit yok) ve
+  `log::warn!` kullanır; ağ çağrısı yoktur.
+- Gerçek pacer'ın `tokio::time::sleep`/`interval` mantığı benchmark'a dahil
+  değildir; botun `src/bot/queue.rs` ve `src/app/mod.rs` dosyaları hiç
+  derlenmez/include edilmez.
+- Ebeveyn `run` yolu yalnızca test süreçlerini `try_wait` ile yoklar ve 10 ms
+  uyur; bu süre çocuğun ölçülen `Instant` aralığının dışındadır.
+- `profile`/`stages` modlarındaki thread/Mutex/sleep yalnızca profilleme
+  altyapısına aittir, `run` metriklerine karışmaz.
+
+## Notlar
+
+- Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler
+  gürültüye açıktır (aynı mod farklı koşuda 9,5–11,6 ms arası değişti).
+- Bu dosya bir **baseline**'dır. Optimizasyon yapılmadı; bot mantığı ve
+  `src/pixel/modes.rs` değiştirilmedi.
+- Strateji tespiti: mevcut akış ön hesaplama (precompute-then-draw);
+  ayrıntı `docs/ARCHITECTURE.md`.
