@@ -47,7 +47,10 @@ fn pct(mut v: Vec<u64>, p: usize) -> f64 {
 }
 
 fn main() {
-    let init = std::env::args().any(|a| a == "--init");
+    let args: Vec<String> = std::env::args().collect();
+    let init = args.iter().any(|a| a == "--init");
+    let long = args.iter().any(|a| a == "--long");
+    let run_secs = if long { 55 } else { 3 };
     println!("[1/4] olay->gonderim hot path ...");
     let mut canvas = simcore::Canvas::new();
     canvas.fill_target(42);
@@ -95,22 +98,31 @@ fn main() {
     plan.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let planning_ms = plan[2];
 
-    println!("[3/4] pacer 3 sn ...");
+    println!("[3/4] pacer {run_secs} sn ...");
     let mut pacer = simcore::Pacer::new(85.0);
     let mut sent = 0u64;
-    let mut windows = [0u64; 4];
+    let mut windows = [0u64; 60];
     let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(3) {
+    while start.elapsed() < Duration::from_secs(run_secs) {
         let wait = pacer.arm(start.elapsed().as_nanos());
         let until = Instant::now() + Duration::from_nanos(wait as u64);
         while Instant::now() < until { std::hint::spin_loop(); }
         sent += 1;
-        let wi = (start.elapsed().as_secs() as usize).min(3);
+        let wi = (start.elapsed().as_secs() as usize).min(59);
         windows[wi] += 1;
     }
     let pps = sent as f64 / start.elapsed().as_secs_f64();
     let util = pps / 85.0 * 100.0;
     let overshoot = windows.iter().any(|w| *w > 86); // 1 sn pencerede 87+ = limit riski
+    if long {
+        for (i, w) in windows.iter().enumerate().take(run_secs as usize) {
+            if w > &0 { println!("sn {:02}: {} pps", i + 1, w); }
+        }
+        println!("long_run_pps={pps:.2}");
+        println!("long_run_utilization_pct={util:.2}");
+        println!("long_run_overshoot={overshoot}");
+        return;
+    }
     println!("[4/4] baz kontrolu ...");
 
     println!("event_p50_us={p50:.3}");

@@ -24,7 +24,7 @@ toml = "0.8"
 wry = { version = "0.47", default-features = false, features = ["os-webview"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_System_Threading", "Win32_Media"] }
 
 [profile.release]
 opt-level = 3

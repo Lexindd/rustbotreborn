@@ -373,6 +373,14 @@ fn spawn_bot_runtime(
 // ------------------------------------------------------------------ //
 
 pub fn run(cfg: Config) -> anyhow::Result<()> {
+    // Windows timer çözünürlüğü: varsayılan ~15,6 ms, 85 pps için ~11,7 ms
+    // aralığı bozar. 1 ms çözünürlük iste; desteklenmiyorsa sessizce devam et.
+    #[cfg(windows)]
+    {
+        unsafe { windows_sys::Win32::Media::timeBeginPeriod(1) };
+        log::info!("Windows timer çözünürlüğü 1 ms olarak ayarlandı");
+    }
+
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
 
     let window = WindowBuilder::new()

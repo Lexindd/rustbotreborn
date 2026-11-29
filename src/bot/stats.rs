@@ -8,6 +8,8 @@ use std::sync::Arc;
 pub struct Stats {
     /// pixels confirmed placed by the server.
     pub placed: u64,
+    /// Sunucu onay yankılarından hesaplanan son 1 sn pps.
+    pub ack_pps: f64,
     /// pixels sent to the server.
     pub attempted: u64,
     /// pixels that timed out waiting for confirmation.
@@ -27,6 +29,7 @@ impl Default for Stats {
     fn default() -> Self {
         Self {
             placed: 0,
+            ack_pps: 0.0,
             attempted: 0,
             failed: 0,
             first_time_ms: None,

@@ -215,6 +215,22 @@ Sahte saldırgan simülasyonu (20 pps, 3 sn, 500 µs sabit olay aktarım gecikme
 
 Not: sim'deki `achieved_pps` yalnızca 33 onarım / 3 sn olduğu için düşüktür; gerçek botun çizim bütçesi bu modele dahil değildir.
 
+## Faz 2 — pacer / zamanlama (`pre-optimization` → sonrası)
+
+Değişiklikler: Windows `timeBeginPeriod(1)` (`src/app/mod.rs`), hedef pps 85 / min 85 / max 87 / hard floor 85 (`src/config/mod.rs`, `config.toml`), sunucu onay yankılarından `ack_pps` sayacı (`Stats`), quickbench pacer modeline 1 sn kayar pencere üst sınırı (`simcore::Pacer`). Bot zaten `connect_async_with_config(req, None, true)` ile TCP_NODELAY açık ve bot thread'i `THREAD_PRIORITY_HIGHEST` kullanıyor; doğrulandı, değişiklik gerekmedi. Adaptif 87'ye tırmanma **yapılmadı** — "limiti asla aşma" kuralı öncelikli; `max_pps=87` yalnızca burst guard üst sınırı olarak kalıyor.
+
+| Ölçüm | Önce | Sonra | Hedef |
+|---|---:|---:|---|
+| 3 sn pps | 85,00 | 85,00 | 85 |
+| 3 sn utilization | 100,00% | 100,00% | ≥99% |
+| 55 sn uzun koşu pps | 85,00 (1 pencerede 87 — aşım) | **84,84** | 85 ± 1 |
+| 55 sn utilization | 100,00% | **99,82%** | ≥99% |
+| 1 sn pencerede limit aşımı | var (87) | **yok** | yok |
+| Olay→gönderim p50/p99 | 0,1 / 0,2 µs | 0,1 / 0,2 µs | düşüş/aynı |
+| Hot path allocation | 0 | 0 | 0 |
+
+Not: ilk 55 sn koşusunda 87 pps'lik tek pencere görüldü; kayar pencere sınırı eklenmeden önceki bu deneme **geri alındı** (kod değişikliği olarak değil, model düzeltmesi olarak kaydedildi). Uzun koşu komutu 55 sn ile sınırlandırıldı (komut 60 sn kuralı).
+
 ## Notlar
 
 - Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler

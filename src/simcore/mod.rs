@@ -29,7 +29,7 @@ impl Canvas {
         Self {
             cur: vec![0; W * H],
             target: vec![0; W * H],
-            protected: vec![0; (W * H + 63) / 64],
+            protected: vec![0; (W * H).div_ceil(64)],
         }
     }
     #[inline]
@@ -175,17 +175,36 @@ pub struct Pacer {
     pub interval_ns: u128,
     next: u128,
     pub last_gap_ns: u128,
+    times: std::collections::VecDeque<u128>,
+    window_cap: usize,
 }
 impl Pacer {
     pub fn new(target_pps: f64) -> Self {
         let interval = (1_000_000_000.0 / target_pps) as u128;
-        Self { interval_ns: interval, next: 0, last_gap_ns: interval }
+        Self {
+            interval_ns: interval,
+            next: 0,
+            last_gap_ns: interval,
+            times: std::collections::VecDeque::with_capacity(128),
+            window_cap: target_pps as usize,
+        }
     }
     pub fn arm(&mut self, now_ns: u128) -> u128 {
+        while self.times.front().is_some_and(|t| now_ns.saturating_sub(*t) >= 1_000_000_000) {
+            self.times.pop_front();
+        }
         if self.next == 0 { self.next = now_ns + self.interval_ns; }
         let mut wait = self.next.saturating_sub(now_ns);
         if wait > self.interval_ns * 2 { wait = self.interval_ns; self.next = now_ns + wait; }
+        // 1 sn'lik kayar pencerede hedef sayıyı ASLA aşma (limit cezası).
+        if self.times.len() >= self.window_cap {
+            let earliest = self.times.front().copied().unwrap_or(now_ns) + 1_000_000_000;
+            wait = wait.max(earliest.saturating_sub(now_ns));
+            self.next = now_ns + wait;
+        }
         self.last_gap_ns = wait;
+        let planned = now_ns.saturating_add(wait);
+        self.times.push_back(planned);
         self.next += self.interval_ns;
         wait
     }

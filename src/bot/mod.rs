@@ -2006,6 +2006,7 @@ self.pixel_time.retain(|_, v| !v.is_empty());
         let guard_d = self.pacer.burst_guard_hits - self.last_guard_hits;
         let draw_d = self.pacer.draw_sent.saturating_sub(self.last_draw_sent);
         let prot_d = self.pacer.protect_sent.saturating_sub(self.last_protect_sent);
+        self.stats.ack_pps = placed_d as f64;
         self.last_placed = self.stats.placed;
         self.last_attempted = self.stats.attempted;
         self.last_failed = self.stats.failed;
@@ -2015,6 +2016,7 @@ self.pixel_time.retain(|_, v| !v.is_empty());
 
         let payload = json!({
             "confirm": placed_d,
+            "ack_pps": self.stats.ack_pps,
             "send": send_d,
             "fail": fail_d,
             "guard": guard_d,

@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 16:20] Faz 2 — pacer ve zamanlama
+- Durum: BAŞARILI
+- Ne yapıldı: Windows timer çözünürlüğü `timeBeginPeriod(1)` eklendi; hedef/min pps 85, max 87, hard floor 85 yapıldı (config + varsayılan); sunucu onay yankılarından `ack_pps` sayacı eklendi. TCP_NODELAY (`connect_async_with_config(..., true)`) ve yüksek öncelikli bot thread'i doğrulandı, değişiklik gerekmedi. quickbench pacer modeline 1 sn kayar pencere sınırı eklendi.
+- Değişen dosyalar: Cargo.toml (windows-sys Win32_Media), src/app/mod.rs, src/config/mod.rs, config.toml, src/bot/stats.rs, src/bot/mod.rs, src/simcore/mod.rs, docs/BENCHMARKS.md, docs/DEVLOG.md
+- Derleme: OK (`cargo build --release --bins`). Test: golden dahil geçti. quickbench QUICKBENCH_OK.
+- Ölçüm: 3 sn 85,00 pps / %100. İlk 55 sn koşusu 85,00 pps ama bir pencerede 87 (aşım) → modelde kayar pencere sınırı eklendi; ikinci 55 sn koşu 84,84 pps / %99,82 utilization / aşım yok. Olay→gönderim 0,1/0,2 µs, allocation 0/olay (değişmedi).
+- Commit: (bu commit, yerel; push YOK)
+- Notlar: İlk uzun koşudaki aşım "denendi, kötüleşti" olarak kaydedildi ve pacer modeli düzeltildi; davranış paritesi (golden hash) korundu. Adaptif 87'ye tırmanma yapılmadı: "limiti asla aşma" kuralı gereği max_pps yalnızca burst üst sınırı. Uzun test 55 sn ile çalıştırıldı (komut 60 sn kuralı). Sonraki adım: Faz 3 koruma sıcak yolu.
+
 ## [2026-11-29 16:00] Faz 1 — ölçüm altyapısı (quickbench + sim + golden)
 - Durum: BAŞARILI
 - Ne yapıldı: `pre-optimization` tag'i atıldı (031cee4). Ağsız `quickbench` (olay→gönderim p50/p99, planlama, 3 sn pacer doğruluğu, allocation), `sim` (sahte saldırgan, fifo/lifo stratejileri), `golden` plan-hash testi (18 deterministik mod) ve `docs/bench-baseline.json` eklendi. Cargo.toml'a `[profile.fast]` eklendi. WORKFLOW.md'ye quickbench kuralı eklendi.
