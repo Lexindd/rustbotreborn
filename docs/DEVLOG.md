@@ -10,7 +10,7 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 - Değişen dosyalar: Cargo.toml, Cargo.lock, src/main.rs, config.toml, README.md, .gitignore, docs/*; silinen: build.rs, INSTALL.bat, install.ps1, setup.iss, 4 zip, installer_dist/, installer_package/, assets/assets/, degisiklik-logu.md (taşındı)
 - Derleme: OK (`cargo build --release`, GNU toolchain). `cargo clippy --release` 22 uyarı ama hepsi dokunulmamış kaynak dosyalarında; yeni/degistirilen dosyalarda uyari yok. `cargo test --release`: 3/3 geçti.
 - Ölçüm: repo boyutu 191.454.594 B -> 664.576 B (~190,8 MB azalma); izlenen dosya 799 -> 35 (target/.git hariç).
-- Commit: bu commit (yerel, push YOK)
+- Commit: 18657ea (yerel, push YOK)
 - Notlar: Git geçmişinde çalışan tao/wry sürümü yoktu (1de3790 boş, 11496b2 sadece CEF). wry 0.47.2 + tao 0.30 kaynak API'siyle uyumlu; tokio-tungstenite 0.20 ve reqwest json/gzip feature'ları gerekti (kaynak mantığı değiştirilmedi). MSVC toolchain kurulu ama `link.exe` yok: Visual Studio Build Tools + "Desktop development with C++" kurulmalı. Kullanıcı talebi gereği push yapılmadı; repo geçmişi hassas dosya içeriyor.
 
 ## [YYYY-MM-DD HH:MM] Örnek girdi (ilk gerçek girdiyle değiştir)
