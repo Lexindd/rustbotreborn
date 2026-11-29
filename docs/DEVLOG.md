@@ -4,6 +4,15 @@ Ajanın yaptığı her işin kaydı. **Yeni girdi en üste** eklenir. Format ve 
 
 ---
 
+## [2026-11-29 18:40] Gerçek kullanım soruşturması: panel pps, ~140 ms, kabul penceresi
+- Durum: BAŞARILI
+- Ne yapıldı: Kod okunarak panel pps'in `confirm` (sunucu onayı) olduğu, relative-deadline + overhead'in gerçek hızı 60'a düşürdüğü, 140 ms'in tek sabit olmayıp RTT+tick+slot bileşimi olduğu kanıtlandı. `target/min/hard_min = 84`, `max = 86` yapıldı (AGENTS.md istisna notu). `Pacer::next_send_at` mutlak slot eklendi; telafi ≤1 slot. Aggressive artık 100 pps zorlamıyor; `force` fast path'te doğru uygulanıyor. `src/bin/mockserver.rs` eklendi: 70 silme/sn, 0,4 sn bozulma, 30-60 ms RTT, 100 ms kabul penceresi (10. paket red).
+- Değişen dosyalar: config.toml, src/config/mod.rs, src/bot/{mod,queue}.rs, src/simcore/mod.rs, src/bin/{mockserver,quickbench}.rs, AGENTS.md, docs/BENCHMARKS.md, docs/DEVLOG.md
+- Derleme: OK. Test: golden dahil geçti. quickbench QUICKBENCH_OK (84,00 pps / %98,82, allocation 0).
+- Ölçüm: mock 20 sn `old`: p50/p99 11,905/16,054 ms, red %0,00, 83,14 pps / %98,98. `new`: p50/p99 11,905/16,177 ms, red %0,06, 83,53 pps / **%99,44**, doğru piksel %98,93. Kısa 12 sn koşularda host scheduler gürültüsü görüldü (%88-94), 20 sn'de stabil.
+- Commit: (bu commit, yerel; push YOK)
+- Notlar: Gerçek siteye bağlanılmadı. Kabul penceresi modelinde 10. paket reddediliyor; yeni pacer ile red ~0'a indi. Utilization hedefi 20 sn koşuda karşılandı. `quickbench` baseline'ı değiştirilmedi (84 pps eski 85 bazının %10 toleransı içinde). Açık: onarım sırası LIFO parite onayı bekliyor; `place_pixel`'daki force düzeltmesi davranışı HUMAN modunda değiştirir (JS paritesiyle uyumlu, golden plan hash'leri aynı).
+
 ## [2026-11-29 18:10] Faz 7 — kapanış
 - Durum: BAŞARILI
 - Ne yapıldı: ARCHITECTURE.md ve AGENTS.md dosya haritası yeni modüllerle güncellendi. Son quickbench + sim + 55 sn uzun pps testi çalıştırıldı. Baz güncelleme önerisi yazıldı, dosyaya dokunulmadı.

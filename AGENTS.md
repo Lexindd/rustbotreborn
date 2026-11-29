@@ -24,7 +24,11 @@ Sitenin limiti yaklaşık **85 pixel/saniye** (bazen 87'ye kadar sorunsuz çık�
 ### Değişmez kurallar
 
 1. **Limiti asla aşma.** Rate limit cezası, kazanılan birkaç pps'ten çok daha pahalı.
-2. **Limitin altına da düşme.** Bot çalışırken gerçekleşen pps hedefin (85, uygunsa 87) altına inmemeli. 1 pps kayıp bile rakibe avantaj demek. Boş kalan slot = kayıp.
+2. **Limitin altına da düşme.** Bot çalışırken gerçekleşen pps hedefin altına inmemeli. Boş kalan slot = kayıp.
+   **İstisna (kullanıcı onayı, 2026-11-29):** hedef 85→84, max 87→86, hard floor 84.
+   Gerçek kullanımda son paketin reddedilip tekrar konması 140 ms'ye varan gecikme
+   yarattığı için 1 pps'lik bilinçli pay bırakılır; amaç panel pps'ini 84'e
+   sabitlemek, 85'i aşan burst'lerden kaçınmaktır.
 3. **Onarım çizimden önceliklidir.** Çizim, onarımdan artan bütçeyle ilerler.
 4. **Koruma tepkisi minimum olmalı.** Rakip piksel olayı geldiği andan düzeltme paketi yazılana kadar geçen süre (olay→gönderim) minimum. Sıcak yolda allocation, lock, hash, log yok.
 5. **Her piksel gönderiminden sonra bir sonrakini seçmek için harcanan hesaplama minimuma insin.** Bunun yolu ön hesaplama ve geç bağlamadır (detay: `docs/PERFORMANCE.md`).

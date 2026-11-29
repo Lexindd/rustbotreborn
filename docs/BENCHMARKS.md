@@ -319,6 +319,87 @@ son ölçümlerle %10 tolerans içinde; ölçüm gürültüsü (p99 0,1–3,6 µ
 baz değiştirmek yanlış sinyal üretir. Kullanıcı isterse `--init` ile yeniden
 üretilebilir.
 
+## Gerçek kullanım soruşturması + kabul penceresi mock'u (2026-11-29)
+
+### 1) Panel pps ve gerçek gönderim yolu
+
+- Panel `confirm` alanını gösterir: `src/app/overlay.js:1188-1189` →
+  `ev.confirm` → `#ppjs-pps`. Kaynağı `Core::stats_tick`'teki `placed_d`
+  (sunucu onayı gelen piksel sayısı), `json!` içinde `"confirm"` alanı.
+  Yani panel **gönderilen değil, onaylanan** pps'dir.
+- Gerçek yol: `app/mod.rs` bot runtime thread'inde `tokio::select!` →
+  `core.pump()` (deadline) → `fire_deadline()` → spin → `send_pixel()` →
+  `sock.send(...)`. `pump` eskiden `target = now_i + delay` kullanıyordu;
+  her gönderimin overhead'i (async, log, soket, tokio wake, WebView thread
+  rekabeti) bir sonraki aralığa ekleniyordu → 11,7 ms yerine ~15-20 ms,
+  panelde 52-67 onay pps. **Düzeltme:** `Pacer::next_send_at` mutlak slot
+  (`queue.rs`), `pump` artık bu slotu kullanıyor; overhead telafi edilmiyor,
+  telafi en fazla 1 slot.
+- `quickbench` gerçek kodu değil, `src/simcore/mod.rs` içindeki sadeleştirilmiş
+  pacer modelini çalıştırır (aynı algoritma, farklı dosya). Bu yüzden mock
+  gerçek uygulamanın WebView/tokio yükünü içermez; fark buradan gelir.
+- Faz 2'deki kayar pencere ve hard floor gerçekte hızı ** artırmaz**, aksine
+  üst sınır koyar: `burst_guard_delay` ve `hard_cap = 1000/hard_min_pps` ile
+  minimum aralık garanti eder. 60 pps'e düşüşün sebebi bu kısıtlar değil,
+  relative-deadline + overhead Birikimi ve `timeBeginPeriod` eksikliğiydi
+  (artık `app::run` içinde `timeBeginPeriod(1)` var).
+
+### 2) ~140 ms kümesinin kaynağı
+
+Kodda **140 ms'lik tek bir sabit yok**. En yakın adaylar:
+`repair_retry_timeout_ms = 200` + `tick_100ms` taraması → 200-300 ms;
+`repair_cooldown` = `clamp(round(ping*1.5), 4..20)` ms (`protector.rs:170-181`);
+`force_rate_ms = 11` → ~90 pps; `max_pixel_wait_ms = 100`;
+`pixel_packet_time_ms(50) + above_avg_ms(20) = 70` lag eşiği;
+`phase_reset_gap_ms = 50`. 133-142 ms, büyük ölçüde **sunucu RTT'si
+(confirm_ping) + 100 ms tick granürü + bir pacer slotu** bileşimidir;
+cooldown tekrar saldırıları 4-20 ms'de bastırır.
+
+### 3) Koruma / iyimser atlama / yeniden kuyruğa girme
+
+- Koruma kaydı üç yerde: preclaim (`bot/mod.rs:966-968`, `protect && protect_armed`),
+  skip yolu (`:1150-1152`) ve gönderim anı (`:1364-1366`). Yani tamamlanan
+  pikseller koruma kümesine girer — **yalnızca `protect` flag'i ve `protect_armed` açıksa**.
+- İyimser atlama: `place_pixel` fast path (`:970`, artık `!force` koşuluyla)
+  ve `pump` skippable (`:1143-1148`) `col_at == hedef` ise gönderim yapmaz.
+  Beyaz tuvale beyaz çizimde bu büyük bir israfı önler; ancak onay gelmeden
+  "doğru sanıp" atlama, rakip silince koruma kaydı var olsa bile onarım
+  kuyruğuna giriş `detect_pixels` cooldown'una takılabilir.
+- Silinen pikselin tekrar kuyruğa girmemesinin koddaki nedenleri:
+  `detect_pixels` cooldown (`protector.rs:214-217`), aynı koordinat için dedup
+  merge (`queue.rs:95-135`), `pump` skip kontrolü (`:1143-1148`),
+  `pixel_time` zaman aşımının 100 ms tick ile 200 ms gecikmesi (`:1515-1543`).
+- `Protect`: koruma kümesine kayıt + FRONT öncelikli onarım (`side=0`,
+  `front_repairs=true`). `Preclaim`: gönderimden önce koruma kaydı.
+  `Force`: "zaten doğru" atlamasını bypass eder (artık `place_pixel`'da da).
+  `Aggressive`: eskiden target=100/min=94 zorluyordu; artık `max_pps-1=85`
+  ve hard floor=84, yani limiti aşmıyor.
+
+### 4) Kabul penceresi mock sonuçları
+
+`target\release\mockserver.exe 20 [old|new]`: 70 silme/sn, 0,4 sn bozulma,
+30-60 ms RTT, 100 ms'de en fazla 9 paket kabul (10. paket reddedilir),
+sahte tuval 35x8, 20 sn.
+
+| Metrik | old (eski relative deadline) | new (mutlak slot, ≤1 telafi) |
+|---|---:|---:|
+| Gönderim aralığı p50 / p99 (ms) | 11,905 / 16,054 | 11,905 / 16,177 |
+| En fazla paket / 100 ms | 11 | 11 |
+| En fazla paket / 1 sn | 86 | 85 |
+| Reddedilen piksel (%) | 0,00 | **0,06** |
+| Gerçekleşen pps | 83,14 | **83,53** |
+| Utilization (%) | 98,98 | **99,44** |
+| Doğru piksel (%) | 98,93 | 98,93 |
+
+Not: 12 sn'lik kısa koşularda host scheduler gürültüsü utilization'ı %88-94'e
+düşürdü; 20 sn koşuda p99 16 ms'ye oturdu. Bu bir **mock/sunucu modeli**
+sonucudur; gerçek site ölçümü yapılmadı.
+
+Uygulanan düzeltmeler: `target_pps/min_pps/hard_min_pps = 84`,
+`max_pps = 86` (AGENTS.md'de istisna notu), `Pacer::next_send_at` mutlak slot,
+telafi ≤ 1 slot, `aggressive` limiti aşmaz, `force` fast path'te doğru
+uygulanıyor, `timeBeginPeriod(1)` zaten mevcut.
+
 ## Notlar
 
 - Ölçümler tek koşudur; özellikle 64×64'te mikrosaniye mertebesi değerler

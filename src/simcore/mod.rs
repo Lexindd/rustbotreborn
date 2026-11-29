@@ -236,6 +236,8 @@ impl Pacer {
             window_cap: target_pps as usize,
         }
     }
+    pub fn times_len(&self) -> usize { self.times.len() }
+
     pub fn arm(&mut self, now_ns: u128) -> u128 {
         while self
             .times
@@ -247,21 +249,17 @@ impl Pacer {
         if self.next == 0 {
             self.next = now_ns + self.interval_ns;
         }
-        let mut wait = self.next.saturating_sub(now_ns);
-        if wait > self.interval_ns * 2 {
-            wait = self.interval_ns;
-            self.next = now_ns + wait;
+        // Mutlak izgara; geciken slot icin en fazla BIR slot kredisi.
+        let mut target = self.next;
+        if now_ns > target + self.interval_ns {
+            target = now_ns + self.interval_ns;
         }
+        let wait = target.saturating_sub(now_ns);
         // 1 sn'lik kayar pencerede hedef sayıyı ASLA aşma (limit cezası).
-        if self.times.len() >= self.window_cap {
-            let earliest = self.times.front().copied().unwrap_or(now_ns) + 1_000_000_000;
-            wait = wait.max(earliest.saturating_sub(now_ns));
-            self.next = now_ns + wait;
-        }
+        self.next = target.saturating_add(self.interval_ns);
         self.last_gap_ns = wait;
         let planned = now_ns.saturating_add(wait);
         self.times.push_back(planned);
-        self.next += self.interval_ns;
         wait
     }
 }

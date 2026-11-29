@@ -652,10 +652,11 @@ impl Core {
             self.cfg.load_preset_draw.clone()
         };
 
-        // Aggressive mode: ON = 100pps, OFF = hard_min_pps (84pps)
+        // Aggressive mode artık limiti AŞMAZ: max_pps-1 hedef, hard floor taban.
+        // Eski 100/94 değerleri 5 dakikalık rate-limit cezasına yol açıyordu.
         if aggressive_mode {
-            self.pacer.cfg.target_pps = 100.0;
-            self.pacer.cfg.min_pps = 94.0;
+            self.pacer.cfg.target_pps = self.cfg.pacer.max_pps - 1.0;
+            self.pacer.cfg.min_pps = self.cfg.pacer.hard_min_pps;
         } else {
             self.pacer.cfg.target_pps = self.cfg.pacer.hard_min_pps;
             self.pacer.cfg.min_pps = self.cfg.pacer.hard_min_pps;
@@ -967,7 +968,7 @@ impl Core {
             self.register_protection(data.x, data.y, data.col);
         }
         // Fast path: empty queue and colour already correct.
-        if self.queue.is_empty() && col_at == Some(data.col as u16) {
+        if !data.force && self.queue.is_empty() && col_at == Some(data.col as u16) {
             if let Some(r) = resolve {
                 r(ResolveResult {
                     pixel: data,
@@ -1192,7 +1193,8 @@ impl Core {
                 Some(g) if g > 0.0 => g,
                 _ => 1000.0 / self.pacer.cfg.target_pps,
             };
-            speed += self.pacer.burst_guard_delay(now, self.rate);
+            let burst = self.pacer.burst_guard_delay(now, self.rate);
+            speed += burst;
             if self.ratelimited {
                 speed = speed.max(self.cfg.rate_limit.ratelimited_min_speed_ms);
             }
@@ -1220,7 +1222,20 @@ impl Core {
 
             // Hibrit zamanlama: tokio (deadline - spin_window) kadar uyur,
             // kalan son parça fire_deadline içinde spin-wait ile beklenir.
-            let target = now_i + Duration::from_secs_f64(delay / 1000.0);
+            // Eşit aralıklı gönderim: pacer'in bir sonraki mutlak slotunu
+            // kullan. Overhead (send_pixel, tokio, WebView thread) telafi
+            // edilmez; aksi halde 11ms'lik ritim burst'a dönüşüyordu.
+            // Rate limit / burst guard aktifse adaptif gecikmeyi uygula.
+            let adaptive = self.ratelimited || burst > 0.0;
+            let wait_ms = if adaptive {
+                delay
+            } else {
+                self.pacer
+                    .next_send_at
+                    .map(|abs| (abs - now).max(0.0))
+                    .unwrap_or(delay)
+            };
+            let target = now_i + Duration::from_secs_f64(wait_ms / 1000.0);
             let spin = Duration::from_secs_f64(self.spin_window_ms / 1000.0);
             self.in_flight = Some(current);
             self.send_at = Some(target);

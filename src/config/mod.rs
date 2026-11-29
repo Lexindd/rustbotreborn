@@ -84,9 +84,9 @@ pub struct PacerConfig {
 impl Default for PacerConfig {
     fn default() -> Self {
         Self {
-            target_pps: 85.0,
-            min_pps: 85.0,
-            max_pps: 87.0,
+            target_pps: 84.0,
+            min_pps: 84.0,
+            max_pps: 86.0,
             initial_overhead_ms: 2.5,
             burst_window_ms: 1000,
             burst_guard_max_pps: 120.0,
@@ -94,7 +94,7 @@ impl Default for PacerConfig {
             timestamps_trim: 256,
             phase_reset_gap_ms: 50.0,
             min_interval_floor_ms: 8.0,
-            hard_min_pps: 85.0,
+            hard_min_pps: 84.0,
             enforce_hard_floor: true,
             lag_stall_enabled: false,
             aggressive_mode: false,

@@ -254,6 +254,9 @@ pub struct Pacer {
     pace_start: Option<f64>,
     pace_count: f64,
     pub next_gap: Option<f64>,
+    /// Bir sonraki gönderimin mutlak hedef anı (SystemTime ms). Eşit aralık
+    /// için pump bu değeri kullanır; overhead telafisi burst'e dönüşmez.
+    pub next_send_at: Option<f64>,
     pub overhead: f64,
     last_record_at: Option<f64>,
     last_delay_ms: Option<f64>,
@@ -273,6 +276,7 @@ impl Pacer {
             pace_start: None,
             pace_count: 0.0,
             next_gap: None,
+            next_send_at: None,
             last_record_at: None,
             last_delay_ms: None,
             last_interval_ms: None,
@@ -382,7 +386,13 @@ impl Pacer {
         let ideal = self.pace_start.unwrap_or(now) + self.pace_count * target_gap;
         let mut gap = ideal - now;
         if gap <= 0.0 {
-            // Izgarayi simdiye hizala: bu slot kacti, sonraki tam ritimde.
+            // Geciken slot: en fazla BIR slot telafi (burst yok). Izgarayi
+            // simdiye hizala, sonraki iletim tam bir aralik sonra.
+            self.pace_start = Some(now);
+            self.pace_count = 1.0;
+            gap = target_gap;
+        } else if gap > target_gap + 0.5 {
+            // Birden fazla slot bos gecmedi: fazla krediyi sil (telafi <= 1 slot).
             self.pace_start = Some(now);
             self.pace_count = 1.0;
             gap = target_gap;
@@ -394,6 +404,7 @@ impl Pacer {
 
         self.last_delay_ms = Some(gap);
         self.next_gap = Some(gap);
+        self.next_send_at = Some(now + gap);
     }
 
     /// Son ölçülen gerçek gönderim aralığı (ms) — teşhis.

@@ -107,7 +107,7 @@ fn main() {
     let planning_ms = plan[2];
 
     println!("[3/4] pacer {run_secs} sn ...");
-    let mut pacer = simcore::Pacer::new(85.0);
+    let mut pacer = simcore::Pacer::new(84.0);
     let mut sent = 0u64;
     let mut windows = [0u64; 60];
     let start = Instant::now();
